@@ -122,7 +122,7 @@ describe('codes on', () => {
         ).passwordHash,
       },
     });
-    const res = await login(user.email).expect(200);
+    const res = await login(user.email!).expect(200);
     expect(res.body.options).toEqual([{ channel: 'email', to: 'no•••@example.com' }]);
     const sms = await send(res.body.challengeId, 'sms').expect(400);
     expect(sms.body.error.code).toBe('code_channel_unavailable');
@@ -290,6 +290,76 @@ describe('codes on', () => {
     expect(confirmed.body.user.emailConfirmed).toBe(true);
     const again = await request(app).post('/api/auth/email/send').set(auth(token)).expect(400);
     expect(again.body.error.code).toBe('email_confirmed');
+  });
+
+  it('sign-up with a phone number only (no email); the email can be added later in Settings', async () => {
+    const phone = newPhone();
+    const register = (extra: object) =>
+      request(app)
+        .post('/api/auth/register')
+        .send({
+          acceptTerms: true,
+          role: 'worker',
+          name: 'Mzee Kamau',
+          password: PASSWORD,
+          ...extra,
+        });
+    // Without an email, the code must go by SMS.
+    const noWay = await register({ channel: 'email' }).expect(400);
+    expect(noWay.body.error.code).toBe('email_or_phone');
+
+    const start = await register({ channel: 'sms', phone: phone.typed, consentSms: true }).expect(
+      200,
+    );
+    const done = await request(app)
+      .post('/api/auth/register/code')
+      .send({ challengeId: start.body.challengeId, code: start.body.sent.mockCode })
+      .expect(201);
+    expect(done.body.user).toMatchObject({
+      email: null,
+      phoneVerified: true,
+      emailConfirmed: false,
+    });
+    const user = await prisma.user.findFirstOrThrow({ where: { phone: phone.e164 } });
+    expect(user.email).toBeNull();
+
+    // Log-in with the phone number: the code can only go by SMS.
+    const next = await login(phone.typed).expect(200);
+    expect(next.body.options).toEqual([{ channel: 'sms', to: maskPhone(phone.e164) }]);
+
+    // Forgot password: the link goes by SMS to the confirmed number.
+    await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ identifier: phone.typed })
+      .expect(200);
+    expect(await prisma.passwordResetToken.count({ where: { userId: user.id } })).toBe(1);
+
+    // Settings: "Add your email". Someone else's address is refused; a new one is confirmed by
+    // a code sent there, and only then saved on the account.
+    const token = done.body.accessToken as string;
+    const taken = await request(app)
+      .post('/api/auth/email/send')
+      .set(auth(token))
+      .send({ email: 'worker2@example.com' })
+      .expect(409);
+    expect(taken.body.error.code).toBe('email_taken');
+    const none = await request(app).post('/api/auth/email/send').set(auth(token)).expect(400);
+    expect(none.body.error.code).toBe('email_missing');
+    const address = uniqueEmail('addedlater');
+    const sent = await request(app)
+      .post('/api/auth/email/send')
+      .set(auth(token))
+      .send({ email: address })
+      .expect(200);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBeNull();
+    const confirmed = await request(app)
+      .post('/api/auth/email/code')
+      .set(auth(token))
+      .send({ challengeId: sent.body.challengeId, code: sent.body.sent.mockCode })
+      .expect(200);
+    expect(confirmed.body.user).toMatchObject({ email: address, emailConfirmed: true });
+    // From now on the email works for log-in too.
+    await login(address).expect(200);
   });
 
   it('sign-up: SMS chosen, then "send it by email instead" confirms the email, not the phone', async () => {

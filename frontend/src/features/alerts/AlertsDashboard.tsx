@@ -1,4 +1,4 @@
-import { CheckCheck, ShieldCheck } from 'lucide-react';
+import { Archive, Check, CheckCheck, Download, ShieldCheck } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Tabs } from 'radix-ui';
@@ -6,11 +6,12 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { ChaiCup } from '../../components/brand/ChaiCup';
+import { buttonClasses } from '../../components/ui/buttonStyles';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { showToast } from '../../stores/toasts';
 import { AlertCard } from './AlertCard';
 import { AlertDetail } from './AlertDetail';
-import type { AlertActions } from './useAlerts';
+import { downloadReadArchive, useReadArchive, type AlertActions } from './useAlerts';
 import { PRIORITY_STYLE } from './priorityStyle';
 import { PRIORITIES, type Alert, type AlertRole, type Priority } from './types';
 
@@ -123,6 +124,15 @@ export function AlertsDashboard({
     markManyUnread([id]);
     setSelectedId(null);
     showToast({ message: t('alerts.markedUnread') });
+  }
+
+  function markOneRead(id: string) {
+    markRead(id);
+    showToast({
+      message: t('alerts.markedRead'),
+      actionLabel: t('common.undo'),
+      onAction: () => markManyUnread([id]),
+    });
   }
 
   function markAllRead() {
@@ -336,6 +346,16 @@ export function AlertsDashboard({
                             selected={alert.id === selectedId}
                             onOpen={open}
                           />
+                          {alert.readAt === null && (
+                            <button
+                              type="button"
+                              onClick={() => markOneRead(alert.id)}
+                              className="mt-1 ml-auto flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-bold text-kf-primary-text underline-offset-4 hover:underline"
+                            >
+                              <Check aria-hidden="true" className="size-5" />
+                              {t('alerts.markRead')}
+                            </button>
+                          )}
                         </m.li>
                       ))}
                     </AnimatePresence>
@@ -345,6 +365,7 @@ export function AlertsDashboard({
             ))}
           </Tabs.Root>
         )}
+        <OlderReadAlerts />
         <p className="mt-6 flex items-start gap-2 rounded-kf border border-line bg-surface p-4 text-ink-muted">
           <ShieldCheck
             aria-hidden="true"
@@ -386,5 +407,48 @@ export function AlertsDashboard({
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Older read alerts": read alerts beyond the newest 10 leave the inbox; download them here. */
+function OlderReadAlerts() {
+  const { t } = useTranslation();
+  const { data } = useReadArchive();
+  const [busy, setBusy] = useState(false);
+  if (!data?.count) return null;
+  async function download() {
+    setBusy(true);
+    try {
+      await downloadReadArchive();
+    } catch {
+      showToast({ message: t('alerts.archive.failed') });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section
+      aria-labelledby="older-read-title"
+      className="mt-6 flex flex-col gap-3 rounded-kf border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex items-start gap-2">
+        <Archive aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-muted" />
+        <div>
+          <h2 id="older-read-title" className="font-bold">
+            {t('alerts.archive.title', { count: data.count })}
+          </h2>
+          <p className="text-ink-muted">{t('alerts.archive.body', { kept: data.kept })}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => void download()}
+        disabled={busy}
+        className={buttonClasses('secondary', 'md', 'shrink-0')}
+      >
+        <Download aria-hidden="true" className="size-5" />
+        {t('alerts.archive.download')}
+      </button>
+    </section>
   );
 }

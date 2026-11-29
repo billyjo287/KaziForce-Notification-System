@@ -18,7 +18,8 @@ export interface Recipient {
   id: string;
   role: 'worker' | 'business' | 'admin';
   language: Language;
-  email: string;
+  /** Null for people who signed up with a phone number only. */
+  email: string | null;
   /** Null after an SMS sign-up until the address is confirmed: no email is sent before that. */
   emailVerifiedAt: Date | null;
   phone: string | null;

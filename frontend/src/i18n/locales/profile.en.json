@@ -13,6 +13,12 @@
     "phoneVerified": "{{phone}} (confirmed)",
     "phoneNone": "No phone number yet.",
     "changePhone": "Change number",
-    "addPhone": "Add a phone number"
+    "addPhone": "Add a phone number",
+    "locationRequired": "Choose the area where you want work.",
+    "optional": "Optional",
+    "emailTitle": "Your email address",
+    "emailConfirmed": "{{email}} (confirmed)",
+    "emailUnconfirmed": "{{email}} (not confirmed yet)",
+    "changeEmail": "Change email"
   }
 }

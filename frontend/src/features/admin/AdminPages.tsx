@@ -88,7 +88,8 @@ export function UsersPage() {
 
   return (
     <div className="max-w-5xl">
-      <h1 className="mb-6 text-3xl font-bold">{t('admin.users.title')}</h1>
+      <h1 className="text-3xl font-bold">{t('admin.users.title')}</h1>
+      <p className="mt-2 mb-6 text-lg text-ink-muted">{t('admin.users.intro')}</p>
       <div className="mb-6 flex flex-col gap-4">
         <SearchForm
           label={t('admin.users.search')}
@@ -147,8 +148,7 @@ export function UsersPage() {
                       </Link>
                     </h2>
                     <p className="break-all text-ink-muted">
-                      {u.email}
-                      {u.phone && ` · ${formatPhone(u.phone)}`}
+                      {[u.email, u.phone && formatPhone(u.phone)].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -216,7 +216,7 @@ export function UserDetailPage() {
         <dl className="grid gap-4 sm:grid-cols-2">
           <div>
             <dt className="font-bold">{t('admin.user.email')}</dt>
-            <dd className="break-all">{user.email}</dd>
+            <dd className="break-all">{user.email ?? t('admin.user.noEmail')}</dd>
           </div>
           <div>
             <dt className="font-bold">{t('admin.user.phone')}</dt>
@@ -328,8 +328,9 @@ export function AdminJobsPage() {
   const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null);
 
   return (
-    <div className="max-w-4xl">
-      <h1 className="mb-6 text-3xl font-bold">{t('admin.jobs.title')}</h1>
+    <div className="max-w-5xl">
+      <h1 className="text-3xl font-bold">{t('admin.jobs.title')}</h1>
+      <p className="mt-2 mb-6 text-lg text-ink-muted">{t('admin.jobs.intro')}</p>
       <div className="mb-6 flex flex-col gap-4">
         <SearchForm
           label={t('admin.users.search')}
@@ -432,7 +433,7 @@ export function AuditLogPage() {
   const { data, isPending, isError, refetch } = useAuditLog(page);
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <h1 className="text-3xl font-bold">{t('admin.audit.title')}</h1>
       <p className="mt-2 mb-6 text-lg text-ink-muted">{t('admin.audit.intro')}</p>
       {isPending && <CardListSkeleton count={4} />}

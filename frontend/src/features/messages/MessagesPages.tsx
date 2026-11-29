@@ -34,7 +34,7 @@ export function ConversationsPage() {
   const { data, isPending, isError, refetch } = useConversations();
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <h1 className="mb-6 text-3xl font-bold">{t('messages.title')}</h1>
       {isPending && <CardListSkeleton count={3} />}
       {isError && (

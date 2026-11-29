@@ -18,7 +18,8 @@
     "jobsAll": "Kazi zilizo wazi unazoweza kuomba",
     "seeAllJobs": "Ona kazi zote",
     "noJobs": "Hakuna kazi zilizo wazi hapa kwa sasa. Mpya zinafika kama arifa.",
-    "jobsError": "Hatukuweza kupakia kazi. Angalia muunganisho wako wa intaneti, kisha ujaribu tena."
+    "jobsError": "Hatukuweza kupakia kazi. Angalia muunganisho wako wa intaneti, kisha ujaribu tena.",
+    "addArea": "Weka eneo lako ili uone kazi za karibu kwanza."
   },
   "dailySummary": {
     "title": "Muhtasari wa siku",

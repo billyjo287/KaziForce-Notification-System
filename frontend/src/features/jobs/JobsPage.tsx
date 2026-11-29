@@ -25,7 +25,7 @@ export default function JobsPage() {
   const tab: Tab = params.get('tab') === 'applications' ? 'applications' : 'find';
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <h1 className="mb-5 text-3xl font-bold">{t('jobs.title')}</h1>
       <Tabs.Root
         value={tab}
@@ -107,6 +107,9 @@ function FindJobs() {
           <p className="mb-3 font-bold" aria-live="polite">
             {t('jobs.results', { count: data.total })}
           </p>
+          {!locationId && !skillId && data.items.some((job) => job.match) && (
+            <p className="-mt-2 mb-3 text-ink-muted">{t('jobs.forYouNote')}</p>
+          )}
           {data.items.length === 0 ? (
             <EmptyState icon={SearchX} title={t('jobs.emptyTitle')} body={t('jobs.emptyBody')} />
           ) : (

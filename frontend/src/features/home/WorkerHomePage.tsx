@@ -42,7 +42,7 @@ export default function WorkerHomePage() {
   const openJobs = (jobs.data?.items ?? []).filter((job) => job.status === 'open').slice(0, 3);
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex max-w-5xl flex-col gap-8">
       <ConfirmEmailReminder />
       <div>
         <h1 className="text-4xl font-extrabold">
@@ -115,6 +115,17 @@ export default function WorkerHomePage() {
               </h2>
               <p className="text-ink-muted">
                 {place ? t('workerHome.jobsIn', { place: place.name }) : t('workerHome.jobsAll')}
+                {!place && (
+                  <>
+                    {' '}
+                    <Link
+                      to="/worker/settings/profile"
+                      className="font-bold text-kf-primary-text underline underline-offset-4"
+                    >
+                      {t('workerHome.addArea')}
+                    </Link>
+                  </>
+                )}
               </p>
             </div>
             <Link to="/worker/jobs" className={buttonClasses('ghost', 'md', 'px-2')}>

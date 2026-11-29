@@ -13,7 +13,8 @@
       "emptyBody": "Try another search.",
       "errorTitle": "We could not load users",
       "joined": "Joined {{when}}",
-      "view": "View"
+      "view": "View",
+      "intro": "Everyone with a KaziForce account. Open someone to see their details or suspend them."
     },
     "user": {
       "back": "Back to users",
@@ -36,7 +37,8 @@
       "suspendedSince": "Suspended {{when}}. Reason: {{reason}}",
       "history": "Admin actions",
       "noHistory": "No admin actions yet.",
-      "adminNote": "Admin accounts cannot be suspended here."
+      "adminNote": "Admin accounts cannot be suspended here.",
+      "noEmail": "No email (signed up with a phone number)"
     },
     "jobs": {
       "title": "Jobs",
@@ -50,7 +52,8 @@
       "removedReason": "Removed: {{reason}}",
       "emptyTitle": "No jobs found",
       "errorTitle": "We could not load jobs",
-      "by": "by {{name}}"
+      "by": "by {{name}}",
+      "intro": "Every job posted on KaziForce, newest first. Remove a job that breaks the rules."
     },
     "audit": {
       "title": "Audit log",
@@ -146,10 +149,8 @@
       "intro": "Every try to send an alert, newest first. One alert can have several tries.",
       "channel": "Channel",
       "status": "Result",
-      "from": "From",
-      "fromHelp": "The first day to show (Kenya time).",
-      "to": "Until",
-      "toHelp": "The last day to show (Kenya time).",
+      "from": "From (Kenya time)",
+      "to": "Until (Kenya time)",
       "clear": "Clear filters",
       "to_person": "To {{name}}",
       "try": "Try {{count}}",

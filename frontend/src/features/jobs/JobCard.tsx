@@ -1,4 +1,4 @@
-import { Banknote, CircleCheck, MapPin, Timer, TriangleAlert } from 'lucide-react';
+import { Banknote, CircleCheck, MapPin, Sparkles, Timer, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -37,6 +37,17 @@ export function JobCard({
           </Badge>
         )}
         {job.status !== 'open' && <Badge>{t(`jobs.${job.status}`)}</Badge>}
+        {job.match && (
+          <Badge tone="later" icon={Sparkles}>
+            {t(
+              job.match === 'both'
+                ? 'jobs.matchBoth'
+                : job.match === 'area'
+                  ? 'jobs.matchArea'
+                  : 'jobs.matchSkill',
+            )}
+          </Badge>
+        )}
         {job.myApplication && (
           <>
             <Badge tone="success" icon={CircleCheck}>

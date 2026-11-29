@@ -50,7 +50,7 @@ export default function SpamReviewPage() {
   const errorMessage = useApiErrorMessage();
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <h1 className="text-3xl font-bold">{t('admin.spam.title')}</h1>
       <p className="mt-2 mb-6 text-lg text-ink-muted">{t('admin.spam.intro')}</p>
       <HeldJobs />

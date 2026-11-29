@@ -24,13 +24,25 @@ interface SettingsState {
   setReduceMotion: (on: boolean) => void;
 }
 
+/**
+ * Low network (data saver on, or a 2G connection): start with the phone's own font (nothing to
+ * download) and no animations. Only the starting values: anything the person chooses is kept.
+ */
+export function isSlowConnection(
+  nav: { connection?: { saveData?: boolean; effectiveType?: string } } = navigator as never,
+): boolean {
+  const c = nav.connection;
+  return Boolean(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType ?? '')));
+}
+const slow = isSlowConnection();
+
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       theme: 'system',
       textSize: 'normal',
-      font: 'figtree',
-      reduceMotion: false,
+      font: slow ? 'system' : 'figtree',
+      reduceMotion: slow,
       setTheme: (theme) => set({ theme }),
       setTextSize: (textSize) => set({ textSize }),
       setFont: (font) => set({ font }),

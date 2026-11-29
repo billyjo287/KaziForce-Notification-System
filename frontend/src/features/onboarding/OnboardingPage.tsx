@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router';
 import '../../components/brand/strings';
 import { SuccessBurst } from '../../components/brand/SuccessBurst';
-import { useFinishOnboarding, useSetChannels, useSetPreset } from '../../api/hooks';
+import {
+  useFinishOnboarding,
+  useSetChannels,
+  useSetPreset,
+  useUpdateProfile,
+} from '../../api/hooks';
+import { LocationSelect } from '../../components/LookupSelects';
 import { useRestoreSession } from '../../lib/useRestoreSession';
 import { Button } from '../../components/ui/Button';
 import { ChoiceCards } from '../../components/ui/ChoiceCards';
@@ -16,13 +22,16 @@ import { PageSkeleton } from '../../pages/StatusPages';
 import { homePath, useAuth } from '../../stores/auth';
 import type { ExternalChannel, PresetName } from '../../types/api';
 import { AuthLayout } from '../auth/AuthLayout';
+import { SkillPicker } from '../profile/SkillPicker';
 import { PhoneVerification } from './PhoneVerification';
 import './strings';
 
-type Step = 'phone' | 'questions' | 'preset';
+type Step = 'area' | 'phone' | 'questions' | 'preset';
 
 /**
- * Onboarding steps 2 and 3 (step 1, "looking for work / hiring", is on the sign-up page).
+ * Onboarding (step 1, "looking for work / hiring", is on the sign-up page). Workers first say
+ * where they want work (required) and their skills (optional): the area decides which jobs come
+ * first and which job alerts they get; both can be changed later on the profile page.
  * Step 2: phone + consent + SMS code, then "WhatsApp on this number?" and "where do you check
  * messages most?". Step 3: a notification preset. Steps 2 and 3 can be skipped.
  */
@@ -35,7 +44,13 @@ export default function OnboardingPage() {
   const setChannels = useSetChannels();
   const setPreset = useSetPreset();
   const finish = useFinishOnboarding();
-  const [step, setStepState] = useState<Step>(() => (user?.phoneVerified ? 'questions' : 'phone'));
+  const afterArea: Step = user?.phoneVerified ? 'questions' : 'phone';
+  const [step, setStepState] = useState<Step>(() =>
+    user?.role === 'worker' && !user.location ? 'area' : afterArea,
+  );
+  const updateProfile = useUpdateProfile();
+  const [areaId, setAreaId] = useState<string | undefined>(user?.location?.id);
+  const [skillIds, setSkillIds] = useState<string[]>(user?.skills?.map((s) => s.id) ?? []);
   const [usesWhatsApp, setUsesWhatsApp] = useState<'yes' | 'no' | undefined>();
   const [checksMost, setChecksMost] = useState<ExternalChannel | undefined>();
   const [preset, setPresetChoice] = useState<PresetName>('recommended');
@@ -68,6 +83,19 @@ export default function OnboardingPage() {
     return <Navigate to={homePath(user.role)} replace />;
 
   const goHome = () => navigate(homePath(user.role), { replace: true });
+
+  async function saveArea() {
+    if (!areaId) {
+      setShowErrors(true);
+      return;
+    }
+    try {
+      await updateProfile.mutateAsync({ locationId: areaId, skillIds });
+      setStep(afterArea);
+    } catch (error) {
+      setServerError(errorMessage(error));
+    }
+  }
 
   async function saveQuestions() {
     if (!usesWhatsApp || !checksMost) {
@@ -138,7 +166,12 @@ export default function OnboardingPage() {
     );
   }
 
-  const stepNumber = step === 'preset' ? 3 : 2;
+  // Setting up the account has its own count (sign-up had its own). Workers have one more
+  // step (their area): 3 for workers, 2 for employers.
+  const isWorker = user.role === 'worker';
+  const total = isWorker ? 3 : 2;
+  const stepNumber =
+    (step === 'area' ? 1 : step === 'preset' ? 2 : 1) + (isWorker && step !== 'area' ? 1 : 0);
   const channelChoices = [
     ...(usesWhatsApp === 'no'
       ? []
@@ -155,7 +188,33 @@ export default function OnboardingPage() {
 
   return (
     <AuthLayout>
-      <p className="font-bold text-ink-muted">{t('onboarding.step', { step: stepNumber })}</p>
+      <p className="font-bold text-ink-muted">
+        {t('onboarding.step', { step: stepNumber, total })}
+      </p>
+
+      {step === 'area' && (
+        <>
+          <div>
+            <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
+              {t('onboarding.area.title')}
+            </h1>
+            <p className="mt-2 text-lg text-ink-muted">{t('onboarding.area.intro')}</p>
+          </div>
+          {serverError && <FormAlert>{serverError}</FormAlert>}
+          <LocationSelect
+            label={t('profile.location')}
+            help={t('onboarding.area.locationHelp')}
+            placeholder={t('onboarding.area.choose')}
+            value={areaId}
+            onChange={setAreaId}
+            error={showErrors && !areaId ? t('profile.locationRequired') : undefined}
+          />
+          <SkillPicker value={skillIds} onChange={setSkillIds} />
+          <Button size="lg" onClick={saveArea} disabled={updateProfile.isPending}>
+            {t('common.continue')}
+          </Button>
+        </>
+      )}
 
       {step === 'phone' && (
         <>

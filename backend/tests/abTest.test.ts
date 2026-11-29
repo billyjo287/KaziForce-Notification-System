@@ -165,7 +165,7 @@ describe('admin: A/B test', () => {
     await request(app)
       .post('/api/admin/ab-test/remove')
       .set(auth(admin.token))
-      .send({ userIds: ids.slice(1), emails: [people[0]!.email.toUpperCase()] })
+      .send({ userIds: ids.slice(1), emails: [people[0]!.email!.toUpperCase()] })
       .expect(200, { removed: 4 });
     const after = await prisma.user.findMany({ where: { id: { in: ids } } });
     expect(after.every((u) => u.abGroup === null && u.abBaseline === null)).toBe(true);

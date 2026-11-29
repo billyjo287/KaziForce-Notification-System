@@ -42,7 +42,8 @@ interface Challenge {
   signup?: {
     role: 'worker' | 'business';
     name: string;
-    email: string;
+    /** Missing for a phone-only sign-up. */
+    email?: string;
     passwordHash: string;
     language: Language;
     /** SMS sign-up: agreed to get SMS and WhatsApp messages (Kenya Data Protection Act). */

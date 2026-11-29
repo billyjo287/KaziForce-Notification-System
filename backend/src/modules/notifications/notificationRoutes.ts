@@ -7,6 +7,7 @@ import { conflict, notFound } from '../../lib/httpError.js';
 import { prisma } from '../../lib/prisma.js';
 import { idParam, parse } from '../../lib/validate.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
+import { csvLine } from '../admin/trainingExport.js';
 import { notificationInclude as include, serializeNotification as serialize } from './serialize.js';
 
 const updateSchema = z
@@ -49,6 +50,30 @@ const searchSchema = z.object({
 });
 /** Alerts per page: the newest 200 first, then 200 more each time. */
 export const ALERTS_PAGE = 200;
+/**
+ * Read alerts kept in the inbox. Older read alerts move out of the inbox and can be downloaded
+ * as a CSV file ("Older read alerts"); unread alerts always stay, and search still finds all.
+ */
+export const READ_KEPT = 10;
+const visibleStatus = { in: ['sent', 'held', 'failed'] as ('sent' | 'held' | 'failed')[] };
+
+/** Ids of the newest READ_KEPT read alerts: the only read ones that stay in the inbox. */
+async function keptReadIds(recipientId: string) {
+  const kept = await prisma.notification.findMany({
+    where: { recipientId, status: visibleStatus, readAt: { not: null } },
+    orderBy: { createdAt: 'desc' },
+    take: READ_KEPT,
+    select: { id: true },
+  });
+  return kept.map((n) => n.id);
+}
+/** The read alerts that have moved out of the inbox. */
+const archivedWhere = (recipientId: string, kept: string[]) => ({
+  recipientId,
+  status: visibleStatus,
+  readAt: { not: null },
+  id: { notIn: kept },
+});
 
 export function notificationRoutes() {
   const router = Router();
@@ -59,12 +84,16 @@ export function notificationRoutes() {
     // ?q=words: search the person's whole history, title and text (SRS FR-NOT-027).
     const { q, before } = parse(searchSchema, req.query);
     const words = q?.split(/\s+/).filter(Boolean) ?? [];
+    // The inbox (no search, first page): unread alerts and the newest READ_KEPT read ones.
+    const inbox = words.length === 0 && !before;
+    const kept = inbox ? await keptReadIds(me.id) : [];
     const notifications = await prisma.notification.findMany({
       // Spam is never shown; notifications still being processed are not ready yet.
       where: {
         recipientId: me.id,
-        status: { in: ['sent', 'held', 'failed'] },
+        status: visibleStatus,
         ...(before && { createdAt: { lt: new Date(before) } }),
+        ...(inbox && { OR: [{ readAt: null }, { id: { in: kept } }] }),
         // Every word must appear, in the title or the text (any letter case).
         AND: words.map((word) => ({
           OR: [
@@ -87,6 +116,62 @@ export function notificationRoutes() {
       data: { status: 'delivered', deliveredAt: new Date() },
     });
     res.json({ items: notifications.map(serialize) });
+  });
+
+  // "Older read alerts": how many have moved out of the inbox, and all of them as a CSV file.
+  router.get('/archive', async (req, res) => {
+    const me = currentUser(req);
+    const count = await prisma.notification.count({
+      where: archivedWhere(me.id, await keptReadIds(me.id)),
+    });
+    res.json({ count, kept: READ_KEPT });
+  });
+
+  router.get('/archive.csv', async (req, res) => {
+    const me = currentUser(req);
+    const rows = await prisma.notification.findMany({
+      where: archivedWhere(me.id, await keptReadIds(me.id)),
+      orderBy: { createdAt: 'desc' },
+      select: {
+        createdAt: true,
+        readAt: true,
+        predictedPriority: true,
+        correctedPriority: true,
+        title: true,
+        message: true,
+        sender: { select: { name: true, companyName: true } },
+      },
+    });
+    const kenya = (d: Date | null) =>
+      d
+        ? d.toLocaleString('en-GB', {
+            timeZone: 'Africa/Nairobi',
+            dateStyle: 'short',
+            timeStyle: 'short',
+          })
+        : '';
+    const stamp = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="kaziforce-read-alerts-${stamp}.csv"`,
+    );
+    res.setHeader('Cache-Control', 'no-store');
+    res.write('\uFEFF');
+    res.write(csvLine(['Received (Kenya time)', 'Read', 'Priority', 'From', 'Title', 'Message']));
+    for (const n of rows) {
+      res.write(
+        csvLine([
+          kenya(n.createdAt),
+          kenya(n.readAt),
+          n.correctedPriority ?? n.predictedPriority ?? '',
+          n.sender ? (n.sender.companyName ?? n.sender.name) : 'KaziForce',
+          n.title,
+          n.message,
+        ]),
+      );
+    }
+    res.end();
   });
 
   // Mark one or many as read/unread, (not) important, or clicked. Used by "Mark all as read",

@@ -110,7 +110,7 @@ describe('OAuth sign-in', () => {
     const existing = await prisma.user.findFirstOrThrow({
       where: { email: 'worker2@example.com' },
     });
-    profile.email = existing.email;
+    profile.email = existing.email!;
     const { state, cookie } = await start('github', 'intent=login');
     const res = await callback('github', state, cookie);
 

@@ -200,10 +200,10 @@ describe('daily summary: who gets one', () => {
 
     const mailFor = (email: string) => sent.filter((m) => m.to === email);
     await eventually(() => {
-      expect(mailFor(reader.email)).toHaveLength(1);
-      expect(mailFor(swahili.email)).toHaveLength(1);
+      expect(mailFor(reader.email!)).toHaveLength(1);
+      expect(mailFor(swahili.email!)).toHaveLength(1);
     });
-    const mail = mailFor(reader.email)[0]!;
+    const mail = mailFor(reader.email!)[0]!;
     expect(mail.subject).toBe('Your KaziForce summary: 4 updates');
     expect(mail.text).toContain('New jobs (3)');
     expect(mail.text).toContain('News from KaziForce (1)');
@@ -213,7 +213,7 @@ describe('daily summary: who gets one', () => {
     for (const title of ['MEDIUM one', 'Too old', 'Spam one', 'Not important']) {
       expect(mail.text).not.toContain(title);
     }
-    expect(mailFor(swahili.email)[0]!.subject).toBe('Muhtasari wako wa KaziForce: taarifa 1');
+    expect(mailFor(swahili.email!)[0]!.subject).toBe('Muhtasari wako wa KaziForce: taarifa 1');
     // Each summary email is recorded (BT-09): who, the period, how many alerts, sent.
     await eventually(async () => {
       const logs = await prisma.summaryLog.findMany({ where: { userId: reader.id } });
@@ -223,7 +223,7 @@ describe('daily summary: who gets one', () => {
     // The 08:00 run happening twice the same day (a retry) never sends a second email.
     await jobs.startDailySummary(now);
     await new Promise((r) => setTimeout(r, 500));
-    expect(mailFor(reader.email)).toHaveLength(1);
+    expect(mailFor(reader.email!)).toHaveLength(1);
   });
 
   it('someone who switches the summary off after 08:00 but before sending gets nothing', async () => {

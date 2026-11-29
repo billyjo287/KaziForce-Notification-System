@@ -108,15 +108,18 @@
       "termsLink": "Masharti ya Huduma",
       "termsAnd": "na",
       "privacyPolicyLink": "Sera ya Faragha",
-      "termsNeeded": "Weka alama kwenye kisanduku kukubali Masharti ya Huduma na Sera ya Faragha."
+      "termsNeeded": "Weka alama kwenye kisanduku kukubali Masharti ya Huduma na Sera ya Faragha.",
+      "noEmail": "Sina barua pepe: tumia namba yangu ya simu",
+      "noEmailSms": "Tutakutumia nambari ya siri kwa SMS. Unaweza kuongeza barua pepe baadaye kwenye Mipangilio."
     },
     "forgot": {
       "title": "Umesahau nenosiri?",
-      "intro": "Andika barua pepe yako. Tutakutumia kiungo cha kuweka nenosiri jipya.",
-      "email": "Barua pepe",
+      "intro": "Andika barua pepe au namba yako ya simu. Tutakutumia kiungo cha kuweka nenosiri jipya (kwa SMS kwa namba ya simu).",
+      "email": "Barua pepe au namba ya simu",
       "submit": "Tuma kiungo",
-      "sent": "Kama kuna akaunti yenye barua pepe hii, tumeitumia kiungo. Angalia sanduku lako la barua na barua taka.",
-      "backToLogin": "Rudi kuingia"
+      "sent": "Kama kuna akaunti yenye barua pepe au namba hii, tumeitumia kiungo. Angalia sanduku la barua, barua taka au ujumbe wa SMS.",
+      "backToLogin": "Rudi kuingia",
+      "emailHelp": "Kwa mfano wanjiru@gmail.com au 0712 345 678."
     },
     "reset": {
       "title": "Weka nenosiri jipya",
@@ -133,7 +136,11 @@
       "body": "Hatutumi barua pepe kwa {{email}} hadi uithibitishe. Inachukua dakika moja.",
       "send": "Nitumie msimbo",
       "sent": "Tumetuma msimbo wa tarakimu 6 kwa {{email}}. Kama hauko kwenye kikasha, angalia folda ya barua taka.",
-      "done": "Asante. Barua pepe yako imethibitishwa."
+      "done": "Asante. Barua pepe yako imethibitishwa.",
+      "addTitle": "Ongeza barua pepe (si lazima)",
+      "changeTitle": "Badilisha barua pepe yako",
+      "addBody": "Ukiwa na barua pepe unaweza pia kupata arifa, muhtasari wa kila siku na kubadilisha nenosiri kwa barua pepe. Tunatuma nambari ya siri kuhakikisha ni yako.",
+      "address": "Barua pepe"
     },
     "social": {
       "or": "au",

@@ -8,13 +8,21 @@ import { Button } from '../../components/ui/Button';
 import { buttonClasses } from '../../components/ui/buttonStyles';
 import { FormAlert } from '../../components/ui/FormAlert';
 import { Input } from '../../components/ui/Input';
+import { parseIdentifier } from './identifier';
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { api } from '../../lib/api';
 import { useApiErrorMessage } from '../../lib/useApiErrorMessage';
 import { usePageTitle } from '../../lib/usePageTitle';
 import { AuthLayout } from './AuthLayout';
 
-const forgotSchema = z.object({ email: z.email('validation.email') });
+// Email or phone number: people who signed up with a phone get the link by SMS.
+const forgotSchema = z.object({
+  identifier: z
+    .string()
+    .trim()
+    .min(1, 'validation.required')
+    .refine((v) => parseIdentifier(v) !== null, 'auth.login.identifierInvalid'),
+});
 const resetSchema = z
   .object({
     password: z.string().min(8, 'validation.passwordMin').max(128, 'validation.tooLong'),
@@ -52,13 +60,15 @@ export function ForgotPasswordPage() {
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof forgotSchema>>({
     resolver: zodResolver(forgotSchema),
-    defaultValues: { email: typed },
+    defaultValues: { identifier: typed },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
     try {
-      await api.post('/auth/forgot-password', values);
+      await api.post('/auth/forgot-password', {
+        identifier: parseIdentifier(values.identifier)!.value,
+      });
       setSent(true);
     } catch (error) {
       setServerError(errorMessage(error));
@@ -79,11 +89,12 @@ export function ForgotPasswordPage() {
           <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
             <Input
               label={t('auth.forgot.email')}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              error={errors.email && t(errors.email.message ?? 'validation.required')}
-              {...register('email')}
+              help={t('auth.forgot.emailHelp')}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              error={errors.identifier && t(errors.identifier.message ?? 'validation.required')}
+              {...register('identifier')}
             />
             <Button type="submit" size="lg" disabled={isSubmitting}>
               {t('auth.forgot.submit')}

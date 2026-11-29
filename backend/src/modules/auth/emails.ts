@@ -66,3 +66,10 @@ export function describeDevice(userAgent: string | undefined): string {
             : 'an unknown system';
   return `${browser} on ${system}`;
 }
+
+/** "Forgot your password?" for someone who signed up with a phone number: the link by SMS. */
+export function passwordResetSms(link: string, language: Language) {
+  return language === 'sw'
+    ? `KaziForce: weka nenosiri jipya hapa (dakika 60): ${link} Kama hukuomba, puuza ujumbe huu.`
+    : `KaziForce: set a new password here (60 minutes): ${link} If you did not ask, ignore this.`;
+}

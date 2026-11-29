@@ -152,7 +152,6 @@ export default function PostJobPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Input
                 label={t('employer.post.date')}
-                help={t('employer.post.deadlineHelp')}
                 type="date"
                 min={today}
                 error={message(errors.date)}
@@ -165,6 +164,7 @@ export default function PostJobPage() {
                 {...register('time')}
               />
             </div>
+            <p className="text-ink-muted">{t('employer.post.deadlineHelp')}</p>
           </fieldset>
           <Controller
             control={control}

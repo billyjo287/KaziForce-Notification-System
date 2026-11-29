@@ -44,7 +44,11 @@
       "appliedOn": "Applied {{when}}"
     },
     "held": "Waiting for a check",
-    "appliedHint": "Fingers crossed for you"
+    "appliedHint": "Fingers crossed for you",
+    "matchBoth": "Your area and skills",
+    "matchArea": "In your area",
+    "matchSkill": "Fits your skills",
+    "forYouNote": "Jobs in your area and for your skills come first."
   },
   "applicationStatus": {
     "worker": {

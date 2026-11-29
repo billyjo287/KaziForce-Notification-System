@@ -457,6 +457,52 @@ describe('Sign up', () => {
     expect(screen.getByRole('button', { name: 'Send it by email instead' })).toBeInTheDocument();
   });
 
+  it('"I don\'t have an email": sign up with the phone number only, the code by SMS', async () => {
+    replies({
+      '/auth/register': [
+        {
+          codeRequired: true,
+          challengeId: 'signup-3',
+          sent: { channel: 'sms', to: '07•• ••• 678', expiresInSeconds: 300, resendInSeconds: 30 },
+        },
+      ],
+    });
+    renderWithRouter(<RegisterPage />, '/register');
+    await userEvent.click(screen.getByRole('radio', { name: /I'm looking for work/ }));
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: /I agree to the Terms of Service/ }),
+    );
+    await next();
+    await userEvent.click(
+      screen.getByRole('button', { name: "I don't have an email: use my phone number" }),
+    );
+    await userEvent.type(await screen.findByLabelText('Your full name'), 'Mzee Kamau');
+    await next();
+    await userEvent.type(screen.getByLabelText('Choose a password'), 'green mango tree');
+    await next();
+
+    // No choice of email: the code can only go by SMS.
+    expect(screen.queryByRole('radio', { name: /By email/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/We will send your code by SMS/)).toBeVisible();
+    await userEvent.type(screen.getByLabelText('Your phone number'), '0712 345 678');
+    await userEvent.click(screen.getByRole('checkbox', { name: /I agree to receive/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send my code' }));
+    expect(api.post).toHaveBeenLastCalledWith('/auth/register', {
+      acceptTerms: true,
+      role: 'worker',
+      name: 'Mzee Kamau',
+      password: 'green mango tree',
+      language: 'en',
+      channel: 'sms',
+      phone: '+254712345678',
+      consentSms: true,
+    });
+    expect(await screen.findByText('We sent a 6-digit code by SMS to 07•• ••• 678.')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Send it by email instead' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps the answers (never the password) if the page reloads', async () => {
     renderWithRouter(<RegisterPage />, '/register');
     await userEvent.click(screen.getByRole('radio', { name: /I'm hiring/ }));

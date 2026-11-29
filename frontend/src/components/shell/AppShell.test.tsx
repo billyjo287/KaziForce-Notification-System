@@ -25,7 +25,7 @@ describe('AppShell', () => {
       'Alerts 3 unread',
       'Messages',
       'Daily summary',
-      'Alert settings',
+      'Settings',
     ]);
     expect(links[2]).toHaveAttribute('aria-current', 'page');
     // The bell in the top bar goes to Alerts too, and wiggles while something needs acting on.

@@ -108,15 +108,18 @@
       "termsLink": "Terms of Service",
       "termsAnd": "and the",
       "privacyPolicyLink": "Privacy Policy",
-      "termsNeeded": "Tick the box to agree to the Terms of Service and the Privacy Policy."
+      "termsNeeded": "Tick the box to agree to the Terms of Service and the Privacy Policy.",
+      "noEmail": "I don't have an email: use my phone number",
+      "noEmailSms": "We will send your code by SMS. You can add an email later in Settings."
     },
     "forgot": {
       "title": "Forgot your password?",
-      "intro": "Enter your email. We will send you a link to set a new password.",
-      "email": "Email address",
+      "intro": "Enter your email or phone number. We will send you a link to set a new password (by SMS for a phone number).",
+      "email": "Email or phone number",
       "submit": "Send the link",
-      "sent": "If an account uses this email, we have sent a link to it. Check your inbox and spam folder.",
-      "backToLogin": "Back to log in"
+      "sent": "If an account uses this email or number, we have sent a link to it. Check your inbox, spam folder or SMS messages.",
+      "backToLogin": "Back to log in",
+      "emailHelp": "For example wanjiru@gmail.com or 0712 345 678."
     },
     "reset": {
       "title": "Set a new password",
@@ -133,7 +136,11 @@
       "body": "We do not send emails to {{email}} until you confirm it. It takes one minute.",
       "send": "Send me a code",
       "sent": "We sent a 6-digit code to {{email}}. If it is not in your inbox, check the spam folder.",
-      "done": "Thank you. Your email address is confirmed."
+      "done": "Thank you. Your email address is confirmed.",
+      "addTitle": "Add an email address (optional)",
+      "changeTitle": "Change your email address",
+      "addBody": "With an email you can also get alerts, the daily summary and password resets by email. We send a code to check it is yours.",
+      "address": "Email address"
     },
     "social": {
       "or": "or",

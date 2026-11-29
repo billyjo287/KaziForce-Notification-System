@@ -13,6 +13,12 @@
     "phoneVerified": "{{phone}} (imethibitishwa)",
     "phoneNone": "Bado hakuna nambari ya simu.",
     "changePhone": "Badilisha nambari",
-    "addPhone": "Ongeza nambari ya simu"
+    "addPhone": "Ongeza nambari ya simu",
+    "locationRequired": "Chagua eneo unalotaka kazi.",
+    "optional": "Si lazima",
+    "emailTitle": "Barua pepe yako",
+    "emailConfirmed": "{{email}} (imethibitishwa)",
+    "emailUnconfirmed": "{{email}} (bado haijathibitishwa)",
+    "changeEmail": "Badilisha barua pepe"
   }
 }

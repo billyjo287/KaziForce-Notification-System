@@ -42,7 +42,7 @@
     "home": "Mwanzo",
     "findJobs": "Tafuta kazi",
     "dailySummary": "Muhtasari wa siku",
-    "alertSettings": "Mipangilio ya arifa",
+    "alertSettings": "Mipangilio",
     "bell": "Arifa",
     "actNowCount": "{{count}} za kushughulikia sasa"
   },
@@ -151,6 +151,15 @@
       "noneBody": "Jaribu maneno machache, au angalia tahajia.",
       "errorTitle": "Hatukuweza kutafuta sasa hivi.",
       "errorBody": "Tafadhali angalia mtandao wako na ujaribu tena."
+    },
+    "markRead": "Weka kama imesomwa",
+    "markedRead": "Imewekwa kuwa imesomwa.",
+    "archive": {
+      "title_one": "Arifa {{count}} ya zamani iliyosomwa",
+      "title_other": "Arifa {{count}} za zamani zilizosomwa",
+      "body": "Sanduku lako linaweka arifa ambazo hazijasomwa na {{kept}} mpya zaidi zilizosomwa. Pakua za zamani kama faili (CSV) unaloweza kufungua kwenye Excel au Google Sheets.",
+      "download": "Pakua (CSV)",
+      "failed": "Upakuaji haukufanya kazi. Jaribu tena."
     }
   },
   "settings": {
@@ -173,7 +182,8 @@
     "not_found": "Hatuwezi kupata hiki. Huenda kimeondolewa.",
     "not_allowed": "Huruhusiwi kufanya hivi.",
     "not_logged_in": "Tafadhali ingia tena.",
-    "invalid_input": "Baadhi ya taarifa hazipo au si sahihi. Angalia fomu."
+    "invalid_input": "Baadhi ya taarifa hazipo au si sahihi. Angalia fomu.",
+    "area_required": "Chagua eneo unalotaka kazi."
   },
   "validation": {
     "required": "Tafadhali jaza hapa.",

@@ -1,6 +1,6 @@
 {
   "onboarding": {
-    "step": "Hatua {{step}} kati ya 3",
+    "step": "Kuweka akaunti: hatua {{step}} kati ya {{total}}",
     "skip": "Ruka kwa sasa",
     "phone": {
       "title": "Nambari yako ya simu",
@@ -39,6 +39,12 @@
       "everything": "Niambie kila kitu",
       "everythingHelp": "Kila arifa inakufikia pia kwa barua pepe.",
       "finish": "Maliza"
+    },
+    "area": {
+      "title": "Unataka kazi wapi?",
+      "intro": "Tunakuonyesha kazi za eneo hili kwanza na kukutumia arifa zake. Ujuzi wako si lazima. Unaweza kubadilisha vyote baadaye kwenye Mipangilio.",
+      "locationHelp": "Ni lazima. Chagua eneo lililo karibu nawe.",
+      "choose": "Chagua eneo"
     }
   },
   "apiErrors": {

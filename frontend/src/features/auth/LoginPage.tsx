@@ -71,7 +71,11 @@ export default function LoginPage() {
     if (fromSignup) return { name: 'password', who: fromSignup };
     const remembered = rememberedAccount();
     return remembered
-      ? { name: 'password', who: { kind: 'email', value: remembered.email }, remembered }
+      ? {
+          name: 'password',
+          who: parseIdentifier(remembered.email) ?? { kind: 'email', value: remembered.email },
+          remembered,
+        }
       : { name: 'who' };
   });
   const [typed, setTyped] = useState('');
@@ -189,8 +193,10 @@ export default function LoginPage() {
               code,
               rememberDevice,
             });
-            if (rememberDevice)
-              rememberAccount({ name: challenge.firstName, email: data.user.email });
+            // Phone-only accounts are remembered by their number.
+            const remember = data.user.email ?? data.user.phone;
+            if (rememberDevice && remember)
+              rememberAccount({ name: challenge.firstName, email: remember });
             loggedIn(data);
           }}
           onRestart={() => {
@@ -242,7 +248,7 @@ export default function LoginPage() {
               ? t('auth.login.welcomeBack', { name: remembered.name })
               : t('auth.login.passwordTitle')
           }
-          intro={remembered ? t('auth.login.rememberedIntro', { to: remembered.email }) : undefined}
+          intro={remembered ? t('auth.login.rememberedIntro', { to: shown(who) }) : undefined}
           focusOnShow={!remembered}
         />
         {noticeAlert}

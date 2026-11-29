@@ -44,7 +44,11 @@
       "appliedOn": "Uliomba {{when}}"
     },
     "held": "Inasubiri ukaguzi",
-    "appliedHint": "Tunakuombea bahati njema"
+    "appliedHint": "Tunakuombea bahati njema",
+    "matchBoth": "Eneo na ujuzi wako",
+    "matchArea": "Katika eneo lako",
+    "matchSkill": "Inafaa ujuzi wako",
+    "forYouNote": "Kazi za eneo lako na za ujuzi wako zinakuja kwanza."
   },
   "applicationStatus": {
     "worker": {

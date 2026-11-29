@@ -25,7 +25,7 @@ export default function MyJobsPage() {
   );
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="text-3xl font-bold">{t('employer.myJobs.title')}</h1>
         {data && data.length > 0 && postButton}

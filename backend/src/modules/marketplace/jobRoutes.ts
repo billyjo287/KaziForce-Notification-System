@@ -20,6 +20,18 @@ const listQuery = z.object({
   page: pageQuery,
 });
 
+/** Why a job suits this worker: in their area, needing one of their skills, or both. */
+export type JobMatch = 'area' | 'skill' | 'both' | null;
+const matchOf = (
+  job: { locationId: string; skillId: string },
+  me: { locationId: string | null; skillIds: string[] },
+): JobMatch => {
+  const area = me.locationId !== null && job.locationId === me.locationId;
+  const skill = me.skillIds.includes(job.skillId);
+  return area && skill ? 'both' : area ? 'area' : skill ? 'skill' : null;
+};
+const MATCH_RANK: Record<string, number> = { both: 3, area: 2, skill: 1, null: 0 };
+
 const postJobSchema = z.object({
   title: z.string().trim().min(5, 'Use at least 5 characters').max(120),
   description: z.string().trim().min(10, 'Use at least 10 characters').max(2000),
@@ -48,23 +60,62 @@ export function jobRoutes(limits: RateLimiters) {
       ...(query.locationId && { locationId: query.locationId }),
       ...(query.skillId && { skillId: query.skillId }),
     };
-    const [jobs, total] = await Promise.all([
-      prisma.job.findMany({
+    const include = {
+      ...jobInclude,
+      applications: { where: { workerId: me.id }, select: { id: true, status: true } },
+    };
+    // Workers see "for you" first, like LinkedIn but simple: jobs in their area AND with one of
+    // their skills, then their area, then their skills, then the rest; inside each group urgent
+    // first, then newest. Filters (place, skill) narrow the list as before.
+    const worker =
+      me.role === 'worker'
+        ? await prisma.user.findUnique({
+            where: { id: me.id },
+            select: { locationId: true, skills: { select: { id: true } } },
+          })
+        : null;
+    const profile = worker
+      ? { locationId: worker.locationId, skillIds: worker.skills.map((s) => s.id) }
+      : null;
+    const forYou = profile !== null && (profile.locationId !== null || profile.skillIds.length > 0);
+
+    let jobs;
+    let total: number;
+    if (forYou) {
+      // Open jobs are few (they close within 90 days), so rank them all, then take the page.
+      const all = await prisma.job.findMany({
         where,
-        include: {
-          ...jobInclude,
-          applications: { where: { workerId: me.id }, select: { id: true, status: true } },
-        },
-        orderBy: [{ urgency: 'desc' }, { createdAt: 'desc' }],
-        skip: (query.page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-      }),
-      prisma.job.count({ where }),
-    ]);
+        select: { id: true, locationId: true, skillId: true, urgency: true, createdAt: true },
+      });
+      const ranked = all.sort(
+        (a, b) =>
+          MATCH_RANK[String(matchOf(b, profile))]! - MATCH_RANK[String(matchOf(a, profile))]! ||
+          Number(b.urgency === 'urgent') - Number(a.urgency === 'urgent') ||
+          b.createdAt.getTime() - a.createdAt.getTime(),
+      );
+      total = ranked.length;
+      const pageIds = ranked
+        .slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE)
+        .map((j) => j.id);
+      const found = await prisma.job.findMany({ where: { id: { in: pageIds } }, include });
+      jobs = pageIds.map((id) => found.find((j) => j.id === id)!).filter(Boolean);
+    } else {
+      [jobs, total] = await Promise.all([
+        prisma.job.findMany({
+          where,
+          include,
+          orderBy: [{ urgency: 'desc' }, { createdAt: 'desc' }],
+          skip: (query.page - 1) * PAGE_SIZE,
+          take: PAGE_SIZE,
+        }),
+        prisma.job.count({ where }),
+      ]);
+    }
     res.json({
       items: jobs.map((job) => ({
         ...serializeJob(job),
         myApplication: job.applications[0] ?? null,
+        match: profile ? matchOf(job, profile) : null,
       })),
       total,
       page: query.page,

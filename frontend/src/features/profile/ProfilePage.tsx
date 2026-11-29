@@ -1,9 +1,9 @@
-import { Check, Phone } from 'lucide-react';
+import { Mail, Phone } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSkills, useUpdateProfile } from '../../api/hooks';
+import { useUpdateProfile } from '../../api/hooks';
 import { LocationSelect } from '../../components/LookupSelects';
-import { useSkillName } from '../../lib/useSkillName';
 import { BackLink } from '../../components/ui/BackLink';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -16,15 +16,9 @@ import { sidePath, useAuth } from '../../stores/auth';
 import { showToast } from '../../stores/toasts';
 import type { User } from '../../types/api';
 import { PhoneVerification } from '../onboarding/PhoneVerification';
-import { addPageStrings } from '../../i18n/addPageStrings';
-import profileEn from '../../i18n/locales/profile.en.json';
-import profileSw from '../../i18n/locales/profile.sw.json';
 import '../employer/strings';
-
-// The profile page's words arrive with it.
-addPageStrings(profileEn, profileSw);
-
-const MAX_SKILLS = 5;
+import { SkillPicker } from './SkillPicker';
+import './strings';
 
 /**
  * Worker "Your profile" (name, place, up to 5 skills) and employer "Company profile"
@@ -42,31 +36,23 @@ function ProfileForm({ user }: { user: User }) {
   usePageTitle(t(isEmployer ? 'employer.company.title' : 'profile.title'));
   const update = useUpdateProfile();
   const errorMessage = useApiErrorMessage();
-  const { data: allSkills = [] } = useSkills();
-  const skillName = useSkillName();
   const [name, setName] = useState(isEmployer ? (user.companyName ?? '') : user.name);
   const [locationId, setLocationId] = useState(user.location?.id);
   const [skillIds, setSkillIds] = useState(user.skills.map((s) => s.id));
   const [nameError, setNameError] = useState<string | undefined>();
+  const [areaError, setAreaError] = useState<string | undefined>();
   const [serverError, setServerError] = useState<string | null>(null);
   const [changingPhone, setChangingPhone] = useState(false);
-
-  const toggleSkill = (id: string) =>
-    setSkillIds((current) =>
-      current.includes(id)
-        ? current.filter((s) => s !== id)
-        : current.length < MAX_SKILLS
-          ? [...current, id]
-          : current,
-    );
+  const [changingEmail, setChangingEmail] = useState(false);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    if (name.trim().length < 2) {
-      setNameError(t('validation.nameMin'));
-      return;
-    }
-    setNameError(undefined);
+    const nameBad = name.trim().length < 2;
+    // Workers must keep an area: it decides which jobs come first and which alerts they get.
+    const areaBad = !isEmployer && !locationId;
+    setNameError(nameBad ? t('validation.nameMin') : undefined);
+    setAreaError(areaBad ? t('profile.locationRequired') : undefined);
+    if (nameBad || areaBad) return;
     setServerError(null);
     try {
       await update.mutateAsync(
@@ -104,46 +90,10 @@ function ProfileForm({ user }: { user: User }) {
             placeholder={t('employer.post.choose')}
             value={locationId}
             onChange={setLocationId}
+            error={areaError}
           />
 
-          {!isEmployer && (
-            <fieldset aria-describedby="skills-help skills-count">
-              <legend className="text-lg font-bold">{t('profile.skills')}</legend>
-              <p id="skills-help" className="text-ink-muted">
-                {t('profile.skillsHelp')}
-              </p>
-              <p id="skills-count" className="mt-1 font-bold" aria-live="polite">
-                {skillIds.length >= MAX_SKILLS
-                  ? t('profile.skillsFull')
-                  : t('profile.skillsCount', { count: skillIds.length })}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {[...allSkills]
-                  .sort((a, b) => skillName(a).localeCompare(skillName(b)))
-                  .map((skill) => {
-                    const chosen = skillIds.includes(skill.id);
-                    const disabled = !chosen && skillIds.length >= MAX_SKILLS;
-                    return (
-                      <button
-                        key={skill.id}
-                        type="button"
-                        aria-pressed={chosen}
-                        disabled={disabled}
-                        onClick={() => toggleSkill(skill.id)}
-                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${
-                          chosen
-                            ? 'border-primary bg-primary text-on-primary'
-                            : 'border-line-strong bg-surface text-ink hover:bg-canvas'
-                        }`}
-                      >
-                        {chosen && <Check aria-hidden="true" className="size-4" strokeWidth={3} />}
-                        {skillName(skill)}
-                      </button>
-                    );
-                  })}
-              </div>
-            </fieldset>
-          )}
+          {!isEmployer && <SkillPicker value={skillIds} onChange={setSkillIds} />}
 
           <Button type="submit" size="lg" disabled={update.isPending} className="self-start">
             {update.isPending ? t('common.saving') : t('common.save')}
@@ -173,6 +123,34 @@ function ProfileForm({ user }: { user: User }) {
           </div>
         )}
       </Card>
+
+      {/* Email: optional (phone-only sign-ups can add one), changed only with a code. */}
+      <Card className="mt-6">
+        {changingEmail || !user.email ? (
+          <Suspense fallback={null}>
+            <EmailBox mode={user.email ? 'change' : 'add'} onDone={() => setChangingEmail(false)} />
+          </Suspense>
+        ) : (
+          <>
+            <h2 className="flex items-center gap-2 text-xl font-bold">
+              <Mail aria-hidden="true" className="size-5" />
+              {t('profile.emailTitle')}
+            </h2>
+            <div className="mt-2 flex flex-col items-start gap-3">
+              <p className="text-lg">
+                {user.emailConfirmed
+                  ? t('profile.emailConfirmed', { email: user.email })
+                  : t('profile.emailUnconfirmed', { email: user.email })}
+              </p>
+              <Button variant="secondary" onClick={() => setChangingEmail(true)}>
+                {t('profile.changeEmail')}
+              </Button>
+            </div>
+          </>
+        )}
+      </Card>
     </div>
   );
 }
+
+const EmailBox = lazy(() => import('../auth/ConfirmEmailBanner'));

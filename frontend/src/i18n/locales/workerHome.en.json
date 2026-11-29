@@ -18,7 +18,8 @@
     "jobsAll": "Open jobs you can apply for",
     "seeAllJobs": "See all jobs",
     "noJobs": "No open jobs here right now. New ones arrive as alerts.",
-    "jobsError": "We could not load jobs. Check your internet connection, then try again."
+    "jobsError": "We could not load jobs. Check your internet connection, then try again.",
+    "addArea": "Add your area to see jobs near you first."
   },
   "dailySummary": {
     "title": "Daily summary",

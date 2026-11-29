@@ -80,7 +80,6 @@ export default function DeliveryLogsPage() {
         <Input
           type="date"
           label={t('admin.logs.from')}
-          help={t('admin.logs.fromHelp')}
           value={filters.from ?? ''}
           max={filters.to}
           onChange={(e) => set('from', e.target.value || undefined)}
@@ -88,7 +87,6 @@ export default function DeliveryLogsPage() {
         <Input
           type="date"
           label={t('admin.logs.to')}
-          help={t('admin.logs.toHelp')}
           value={filters.to ?? ''}
           min={filters.from}
           onChange={(e) => set('to', e.target.value || undefined)}

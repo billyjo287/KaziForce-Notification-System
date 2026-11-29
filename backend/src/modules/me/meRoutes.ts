@@ -203,6 +203,10 @@ export function meRoutes(limits: RateLimiters) {
     const input = parse(profileSchema, req.body);
     if (input.skillIds && me.role !== 'worker') throw forbidden();
     if (input.companyName !== undefined && me.role !== 'business') throw forbidden();
+    // Workers must keep an area: it decides which jobs they see first and get alerts for.
+    if (me.role === 'worker' && input.locationId === null) {
+      throw badRequest('area_required', 'Choose the area where you want work.');
+    }
 
     if (input.locationId) {
       const exists = await prisma.location.count({ where: { id: input.locationId } });
@@ -537,7 +541,7 @@ export function meRoutes(limits: RateLimiters) {
         data: { deletionRequestedAt: requestedAt },
       });
       const side = user.role === 'business' ? 'employer' : 'worker';
-      if (user.emailVerifiedAt) {
+      if (user.email && user.emailVerifiedAt) {
         sendEmail({
           to: user.email,
           ...deletionRequestedEmail(

@@ -42,7 +42,7 @@
     "home": "Home",
     "findJobs": "Find jobs",
     "dailySummary": "Daily summary",
-    "alertSettings": "Alert settings",
+    "alertSettings": "Settings",
     "bell": "Alerts",
     "actNowCount": "{{count}} to act on now"
   },
@@ -151,6 +151,15 @@
       "noneBody": "Try fewer words, or check the spelling.",
       "errorTitle": "We could not search just now.",
       "errorBody": "Please check your connection and try again."
+    },
+    "markRead": "Mark as read",
+    "markedRead": "Marked as read.",
+    "archive": {
+      "title_one": "{{count}} older read alert",
+      "title_other": "{{count}} older read alerts",
+      "body": "Your inbox keeps unread alerts and the {{kept}} newest read ones. Download the older ones as a file (CSV) you can open in Excel or Google Sheets.",
+      "download": "Download (CSV)",
+      "failed": "The download did not work. Try again."
     }
   },
   "settings": {
@@ -173,7 +182,8 @@
     "not_found": "We cannot find this. It may have been removed.",
     "not_allowed": "You are not allowed to do this.",
     "not_logged_in": "Please log in again.",
-    "invalid_input": "Some details are missing or not valid. Check the form."
+    "invalid_input": "Some details are missing or not valid. Check the form.",
+    "area_required": "Choose the area where you want work."
   },
   "validation": {
     "required": "Please fill this in.",

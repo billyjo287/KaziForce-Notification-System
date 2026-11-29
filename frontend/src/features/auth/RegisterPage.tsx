@@ -6,6 +6,7 @@ import {
   Lightbulb,
   Mail,
   MessageSquareText,
+  Smartphone,
   UserRound,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -52,6 +53,8 @@ interface Draft {
   /** Step 1: the Terms of Service and Privacy Policy box. */
   terms?: boolean;
   email: string;
+  /** "I don't have an email": the phone number is the account; the code goes by SMS. */
+  noEmail?: boolean;
   name: string;
   /** Step 5: where the code goes, and the phone number for SMS. */
   channel?: CodeChannel;
@@ -152,7 +155,7 @@ export default function RegisterPage() {
       const { data } = await api.post<{ exists: boolean }>('/auth/check', {
         identifier: who.value,
       });
-      update({ email: who.value, step: data.exists ? 'exists' : 'name' });
+      update({ email: who.value, noEmail: false, step: data.exists ? 'exists' : 'name' });
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -192,11 +195,12 @@ export default function RegisterPage() {
       setFieldError(t('validation.tooLong'));
       return;
     }
-    if (CODES) goTo('send');
+    // Without an email the phone number is needed, even when codes are switched off.
+    if (CODES || draft.noEmail) goTo('send');
     else void createAccount('email');
   }
 
-  const channel = draft.channel ?? 'email';
+  const channel = draft.noEmail ? 'sms' : (draft.channel ?? 'email');
 
   // Step 5: send the code (the account details go with it; nothing is saved before the code).
   async function onSend(event: React.FormEvent) {
@@ -223,7 +227,7 @@ export default function RegisterPage() {
       const { data } = await api.post<Session | SignupCodeStep>('/auth/register', {
         role: draft.role,
         name: draft.name,
-        email: draft.email,
+        ...(!draft.noEmail && { email: draft.email }),
         password,
         language: i18n.language,
         channel: by,
@@ -262,7 +266,7 @@ export default function RegisterPage() {
           step={step}
           // SMS sign-up: "Send it by email instead" too (the email is then the one confirmed).
           options={
-            challenge.sent.channel === 'sms'
+            challenge.sent.channel === 'sms' && !draft.noEmail
               ? [challenge.sent, { channel: 'email', to: draft.email }]
               : [challenge.sent]
           }
@@ -281,8 +285,10 @@ export default function RegisterPage() {
               code,
               rememberDevice,
             });
-            if (rememberDevice) {
-              rememberAccount({ name: draft.name.split(' ')[0] ?? draft.name, email: draft.email });
+            // Phone-only accounts are remembered by their number.
+            const remember = draft.noEmail ? data.user.phone : draft.email;
+            if (rememberDevice && remember) {
+              rememberAccount({ name: draft.name.split(' ')[0] ?? draft.name, email: remember });
             }
             finish(data);
           }}
@@ -307,31 +313,35 @@ export default function RegisterPage() {
         />
         {error && <FormAlert>{error}</FormAlert>}
         <form onSubmit={(e) => void onSend(e)} noValidate className="flex flex-col gap-5">
-          <ChoiceCards<CodeChannel>
-            legend={t('auth.code.chooseTitle')}
-            hideLegend
-            name="channel"
-            value={channel}
-            onChange={(value) => {
-              update({ channel: value });
-              setFieldError(null);
-              setConsentError(null);
-            }}
-            choices={[
-              {
-                value: 'email',
-                label: t('auth.code.email'),
-                help: t('auth.register.byEmailHelp', { to: draft.email }),
-                icon: Mail,
-              },
-              {
-                value: 'sms',
-                label: t('auth.code.sms'),
-                help: t('auth.register.bySmsHelp'),
-                icon: MessageSquareText,
-              },
-            ]}
-          />
+          {draft.noEmail ? (
+            <p className="text-lg">{t('auth.register.noEmailSms')}</p>
+          ) : (
+            <ChoiceCards<CodeChannel>
+              legend={t('auth.code.chooseTitle')}
+              hideLegend
+              name="channel"
+              value={channel}
+              onChange={(value) => {
+                update({ channel: value });
+                setFieldError(null);
+                setConsentError(null);
+              }}
+              choices={[
+                {
+                  value: 'email',
+                  label: t('auth.code.email'),
+                  help: t('auth.register.byEmailHelp', { to: draft.email }),
+                  icon: Mail,
+                },
+                {
+                  value: 'sms',
+                  label: t('auth.code.sms'),
+                  help: t('auth.register.bySmsHelp'),
+                  icon: MessageSquareText,
+                },
+              ]}
+            />
+          )}
           {channel === 'sms' && (
             <>
               <Input
@@ -448,6 +458,17 @@ export default function RegisterPage() {
             {busy ? t('auth.login.checking') : t('auth.login.continue')}
           </Button>
         </form>
+        {/* No email (many older people have only a phone): sign up with the phone number. */}
+        <Button
+          variant="secondary"
+          onClick={() => {
+            update({ noEmail: true, email: '', channel: 'sms' });
+            goTo('name');
+          }}
+        >
+          <Smartphone aria-hidden="true" className="size-5" />
+          {t('auth.register.noEmail')}
+        </Button>
         {/* Or skip the email, name and password steps with an account they already have. */}
         {draft.role && <SocialSignIn intent="signup" role={draft.role} terms={draft.terms} />}
         {back('role')}

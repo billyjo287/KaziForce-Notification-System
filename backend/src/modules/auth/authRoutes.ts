@@ -21,6 +21,7 @@ import { badRequest, conflict, forbidden, unauthorized } from '../../lib/httpErr
 import { prisma } from '../../lib/prisma.js';
 import type { RateLimiters } from '../../lib/rateLimits.js';
 import { sendEmail } from '../../lib/mailer.js';
+import { sendSms } from '../../lib/sms.js';
 import { redis } from '../../lib/redis.js';
 import { randomToken, sha256, signAccessToken } from '../../lib/tokens.js';
 import { parse } from '../../lib/validate.js';
@@ -40,7 +41,7 @@ import {
   sendCode,
   trustDevice,
 } from './accountCodes.js';
-import { describeDevice, newLoginEmail, passwordResetEmail } from './emails.js';
+import { describeDevice, newLoginEmail, passwordResetEmail, passwordResetSms } from './emails.js';
 import { oauthRoutes } from './oauth.js';
 
 const COOKIE = 'kf_refresh';
@@ -68,7 +69,9 @@ const password = z.string().min(8, 'Use at least 8 characters').max(128);
 const registerSchema = z.object({
   role: z.enum(['worker', 'business']), // admins come from the seed script only
   name: z.string().trim().min(2).max(80),
-  email,
+  // Optional with an SMS sign-up: many people (often older ones) have a phone but no email.
+  // They can add an email later in Settings.
+  email: email.optional(),
   password,
   language: z.enum(['en', 'sw']).default('en'),
   // Where the sign-up code goes (ADR 0015). SMS: to this phone number, with consent.
@@ -93,7 +96,13 @@ const codeSchema = challengeSchema.extend({
   rememberDevice: z.boolean().default(false),
 });
 const channelSchema = z.enum(['sms', 'email']);
-const forgotSchema = z.object({ email });
+// "Email or phone number": people who signed up with a phone get the reset link by SMS.
+const forgotSchema = z
+  .object({
+    email: z.string().trim().max(254).optional(),
+    identifier: z.string().trim().max(254).optional(),
+  })
+  .refine((v) => v.identifier ?? v.email, { path: ['identifier'], message: 'Required' });
 const resetSchema = z.object({ token: z.string().min(20).max(200), password });
 
 /** Cookie-based endpoints need this header; other websites cannot add it (CSRF protection). */
@@ -145,10 +154,20 @@ export function authRoutes(limits: RateLimiters) {
         'Please agree to the Terms of Service and Privacy Policy to create an account.',
       );
     }
-    const existing = await prisma.user.findUnique({ where: { email: input.email } });
-    if (existing) throw conflict('email_taken', 'An account with this email already exists.');
+    if (!input.email && input.channel !== 'sms') {
+      throw badRequest(
+        'email_or_phone',
+        'Give an email address, or sign up with your phone number.',
+      );
+    }
+    if (input.email && (await prisma.user.findUnique({ where: { email: input.email } }))) {
+      throw conflict('email_taken', 'An account with this email already exists.');
+    }
+    // Without an email the phone number is the account, so it is checked even without codes.
     const phone =
-      env.ACCOUNT_CODES && input.channel === 'sms' ? await signupPhone(input) : undefined;
+      (env.ACCOUNT_CODES || !input.email) && input.channel === 'sms'
+        ? await signupPhone(input)
+        : undefined;
     // From here on only the hash: the typed password is never kept, not even in Redis.
     const details = {
       role: input.role,
@@ -174,7 +193,15 @@ export function authRoutes(limits: RateLimiters) {
       res.json({ codeRequired: true, challengeId, sent });
       return;
     }
-    await createAccount(req, res, details);
+    await createAccount(
+      req,
+      res,
+      details,
+      false,
+      // Codes switched off (automated tests only): a phone-only account keeps its number,
+      // unconfirmed.
+      phone ? { phone, consent: true, unconfirmed: true } : undefined,
+    );
   });
 
   // "Send a new code" (the same way) and "Send it by email / SMS instead".
@@ -187,7 +214,10 @@ export function authRoutes(limits: RateLimiters) {
     const input = parse(codeSchema, req.body);
     const challenge = await checkCode(input.challengeId, 'signup', input.code);
     if (!challenge.signup) throw badRequest('login_code_expired', 'Start again.');
-    if (await prisma.user.findUnique({ where: { email: challenge.signup.email } })) {
+    if (
+      challenge.signup.email &&
+      (await prisma.user.findUnique({ where: { email: challenge.signup.email } }))
+    ) {
       throw conflict('email_taken', 'An account with this email already exists.');
     }
     // The code came by SMS: the phone is confirmed, the email not yet (confirmed later in the app).
@@ -226,7 +256,8 @@ export function authRoutes(limits: RateLimiters) {
     input: {
       role: 'worker' | 'business';
       name: string;
-      email: string;
+      /** Missing for a phone-only sign-up. */
+      email?: string;
       passwordHash: string;
       language: 'en' | 'sw';
       /** When the Terms and Privacy box was ticked (ISO text: it may have waited in Redis). */
@@ -234,18 +265,19 @@ export function authRoutes(limits: RateLimiters) {
     },
     rememberDevice = false,
     /** Signed up with an SMS code: the confirmed phone and the consent given with it. */
-    bySms?: { phone: string; consent: boolean },
+    bySms?: { phone: string; consent: boolean; unconfirmed?: boolean },
   ) {
     const now = new Date();
     const user = await prisma.user.create({
       data: {
         role: input.role,
         name: input.name,
-        email: input.email,
+        email: input.email ?? null,
+        ...(!input.email && { emailVerifiedAt: null }),
         ...(bySms && {
           emailVerifiedAt: null,
           phone: bySms.phone,
-          phoneVerified: true,
+          phoneVerified: !bySms.unconfirmed,
           consentSmsWhatsapp: bySms.consent,
           consentAt: bySms.consent ? now : null,
         }),
@@ -343,7 +375,7 @@ export function authRoutes(limits: RateLimiters) {
     await startSession(res, user, userAgent);
     await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
 
-    if (!seenDevice && user.emailVerifiedAt) {
+    if (!seenDevice && user.email && user.emailVerifiedAt) {
       const settings = `${env.PUBLIC_APP_URL}/${user.role === 'business' ? 'employer' : user.role}/settings`;
       sendEmail({
         to: user.email,
@@ -408,20 +440,28 @@ export function authRoutes(limits: RateLimiters) {
     res.status(204).end();
   });
 
-  // After an SMS sign-up: "Confirm your email" in the app. A code to the email address; once it
-  // is typed, emails (alerts, daily summary, password reset) can be sent there.
+  // "Confirm your email" (after an SMS sign-up) and "Add or change your email" (Settings). A
+  // code goes to the address; only once it is typed does the address become the account's,
+  // so nobody can claim someone else's email. Then emails (alerts, daily summary, password
+  // reset) can be sent there.
   router.post('/email/send', requireAuth, limits.codeSend, async (req, res) => {
     const me = currentUser(req);
+    const { email: typed } = parse(z.object({ email: email.optional() }), req.body ?? {});
     const user = await prisma.user.findUniqueOrThrow({ where: { id: me.id } });
-    if (user.emailVerifiedAt) {
+    const target = typed ?? user.email;
+    if (!target) throw badRequest('email_missing', 'Type your email address.');
+    if (target === user.email && user.emailVerifiedAt) {
       throw badRequest('email_confirmed', 'Your email is already confirmed.');
+    }
+    if (target !== user.email && (await prisma.user.findUnique({ where: { email: target } }))) {
+      throw conflict('email_taken', 'An account with this email already exists.');
     }
     const challengeId = await createChallenge({
       purpose: 'email',
       userId: user.id,
       name: user.name,
       language: user.language,
-      email: user.email,
+      email: target,
     });
     res.json({ challengeId, sent: await sendCode(challengeId, 'email', 'email') });
   });
@@ -435,8 +475,15 @@ export function authRoutes(limits: RateLimiters) {
     const me = currentUser(req);
     const input = parse(codeSchema, req.body);
     const challenge = await checkCode(input.challengeId, 'email', input.code);
-    if (challenge.userId !== me.id) throw unauthorized();
-    await prisma.user.update({ where: { id: me.id }, data: { emailVerifiedAt: new Date() } });
+    if (challenge.userId !== me.id || !challenge.email) throw unauthorized();
+    const owner = await prisma.user.findUnique({ where: { email: challenge.email } });
+    if (owner && owner.id !== me.id) {
+      throw conflict('email_taken', 'An account with this email already exists.');
+    }
+    await prisma.user.update({
+      where: { id: me.id },
+      data: { email: challenge.email, emailVerifiedAt: new Date() },
+    });
     await loggedInResponse(res, me.id);
   });
 
@@ -452,9 +499,16 @@ export function authRoutes(limits: RateLimiters) {
 
   router.post('/forgot-password', limits.passwordReset, limits.account, async (req, res) => {
     const input = parse(forgotSchema, req.body);
-    const user = await prisma.user.findUnique({ where: { email: input.email } });
-    // Never to an address that was not confirmed: it may be a typo, someone else's inbox.
-    if (user && user.status === 'active' && user.emailVerifiedAt) {
+    const who = parseIdentifier(input.identifier ?? input.email ?? '');
+    const user = who ? await findAccount(who) : null;
+    // By email: never to an address that was not confirmed (a typo, someone else's inbox).
+    // By phone: only to a confirmed number, as an SMS.
+    const byPhone = who?.kind === 'phone';
+    if (
+      user &&
+      user.status === 'active' &&
+      (byPhone ? user.phoneVerified && !user.smsOptedOutAt : user.email && user.emailVerifiedAt)
+    ) {
       const token = randomToken();
       await prisma.passwordResetToken.create({
         data: {
@@ -464,7 +518,11 @@ export function authRoutes(limits: RateLimiters) {
         },
       });
       const link = `${env.PUBLIC_APP_URL}/reset-password?token=${token}`;
-      sendEmail({ to: user.email, ...passwordResetEmail(user.name, link, user.language) });
+      if (byPhone) {
+        sendSms(user.phone!, passwordResetSms(link, user.language));
+      } else {
+        sendEmail({ to: user.email!, ...passwordResetEmail(user.name, link, user.language) });
+      }
     }
     // Same answer whether or not the account exists, so emails cannot be discovered this way.
     res.json({ ok: true });

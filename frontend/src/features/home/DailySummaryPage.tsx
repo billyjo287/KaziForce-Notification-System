@@ -35,8 +35,8 @@ export default function DailySummaryPage() {
 
   const heading = (
     <div>
-      <h1 className="flex items-center gap-3 text-4xl font-extrabold">
-        <Sunrise aria-hidden="true" className="size-9 shrink-0 text-kf-primary-text" />
+      <h1 className="flex items-center gap-3 text-3xl font-bold">
+        <Sunrise aria-hidden="true" className="size-8 shrink-0 text-kf-primary-text" />
         {t('dailySummary.title')}
       </h1>
       <p className="mt-2 max-w-3xl text-lg text-ink-muted">{t('dailySummary.intro')}</p>
@@ -45,7 +45,7 @@ export default function DailySummaryPage() {
 
   if (status === 'loading') {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex max-w-5xl flex-col gap-6">
         {heading}
         <CardListSkeleton count={3} />
       </div>
@@ -53,7 +53,7 @@ export default function DailySummaryPage() {
   }
   if (status === 'error') {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex max-w-5xl flex-col gap-6">
         {heading}
         <EmptyState
           role="alert"
@@ -84,7 +84,7 @@ export default function DailySummaryPage() {
     .filter(({ items }) => items.length > 0);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       {heading}
       {groups.length === 0 ? (
         <EmptyState

@@ -85,7 +85,8 @@ export interface Place {
 export interface User {
   id: string;
   name: string;
-  email: string;
+  /** Null for people who signed up with a phone number only (they can add one later). */
+  email: string | null;
   role: Role;
   language: Language;
   phone: string | null;
@@ -149,6 +150,8 @@ export interface Job {
   employer: { id: string; name: string };
   createdAt: string;
   myApplication?: { id: string; status: ApplicationStatus } | null;
+  /** Worker job list: why this job suits them (their area, their skills, or both). */
+  match?: 'area' | 'skill' | 'both' | null;
   applicantCount?: number;
   newApplicantCount?: number;
   isMine?: boolean;
@@ -228,7 +231,7 @@ export interface ApiNotification {
 export interface AdminUserRow {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   role: Role;
   status: 'active' | 'suspended';

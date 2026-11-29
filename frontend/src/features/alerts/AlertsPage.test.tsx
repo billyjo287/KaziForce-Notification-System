@@ -199,6 +199,27 @@ describe('Alerts dashboard', () => {
     expect(screen.getAllByText('Sasa hivi').length).toBeGreaterThan(0);
   });
 
+  it('"Mark as read" on an unread alert, with Undo; older read alerts can be downloaded', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) =>
+      url === '/notifications/archive'
+        ? { data: { count: 12, kept: 10 } }
+        : { data: { items: createNotifications() } },
+    );
+    vi.mocked(api.patch).mockResolvedValue({ data: {} });
+    renderAlerts();
+    expect(await screen.findByText('You have 4 unread alerts.')).toBeInTheDocument();
+    const before = screen.getAllByRole('button', { name: 'Mark as read' }).length;
+    await userEvent.click(screen.getAllByRole('button', { name: 'Mark as read' })[0]!);
+    expect(api.patch).toHaveBeenCalledWith('/notifications', {
+      ids: [expect.any(String)],
+      read: true,
+    });
+    expect(await screen.findByText('Marked as read.')).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: 'Mark as read' })).toHaveLength(before - 1);
+    expect(screen.getByRole('heading', { name: '12 older read alerts' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download (CSV)' })).toBeInTheDocument();
+  });
+
   it('"Mark as unread" puts an opened alert back to unread (FR-NOT-025)', async () => {
     renderAlerts();
     expect(await screen.findByText('You have 4 unread alerts.')).toBeInTheDocument();

@@ -250,6 +250,7 @@ export async function summaryRecipients(prisma: PrismaClient, until: Date): Prom
           status: 'active',
           deletionRequestedAt: null,
           role: { not: 'admin' },
+          email: { not: null },
           emailVerifiedAt: { not: null },
           preference: { dailySummary: true, summaryFrequency: frequency },
           // A/B test group A already got every low alert by email (planUniform).
@@ -288,6 +289,7 @@ export async function buildSummaryFor(
     !user ||
     user.status !== 'active' ||
     user.deletionRequestedAt ||
+    !user.email ||
     !user.emailVerifiedAt ||
     user.role === 'admin' ||
     user.abGroup === 'A' ||

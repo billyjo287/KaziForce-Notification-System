@@ -99,6 +99,7 @@ const REMEMBERED = 'kf.rememberedAccount';
 
 export interface RememberedAccount {
   name: string;
+  /** The email, or the phone number for an account without an email. */
   email: string;
 }
 

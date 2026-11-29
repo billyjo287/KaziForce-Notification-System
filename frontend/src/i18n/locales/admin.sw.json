@@ -13,7 +13,8 @@
       "emptyBody": "Jaribu utafutaji mwingine.",
       "errorTitle": "Hatukuweza kupakia watumiaji",
       "joined": "Alijiunga {{when}}",
-      "view": "Tazama"
+      "view": "Tazama",
+      "intro": "Kila mtu mwenye akaunti ya KaziForce. Mfungue mtu kuona maelezo yake au kumsimamisha."
     },
     "user": {
       "back": "Rudi kwa watumiaji",
@@ -36,7 +37,8 @@
       "suspendedSince": "Imesimamishwa {{when}}. Sababu: {{reason}}",
       "history": "Hatua za msimamizi",
       "noHistory": "Bado hakuna hatua za msimamizi.",
-      "adminNote": "Akaunti za msimamizi haziwezi kusimamishwa hapa."
+      "adminNote": "Akaunti za msimamizi haziwezi kusimamishwa hapa.",
+      "noEmail": "Hana barua pepe (alijisajili kwa namba ya simu)"
     },
     "jobs": {
       "title": "Kazi",
@@ -50,7 +52,8 @@
       "removedReason": "Imeondolewa: {{reason}}",
       "emptyTitle": "Hakuna kazi zilizopatikana",
       "errorTitle": "Hatukuweza kupakia kazi",
-      "by": "na {{name}}"
+      "by": "na {{name}}",
+      "intro": "Kila kazi iliyowekwa KaziForce, mpya kwanza. Ondoa kazi inayovunja sheria."
     },
     "audit": {
       "title": "Kumbukumbu ya ukaguzi",
@@ -146,10 +149,8 @@
       "intro": "Kila jaribio la kutuma arifa, za karibuni kwanza. Arifa moja inaweza kuwa na majaribio kadhaa.",
       "channel": "Njia",
       "status": "Matokeo",
-      "from": "Kuanzia",
-      "fromHelp": "Siku ya kwanza ya kuonyesha (saa za Kenya).",
-      "to": "Hadi",
-      "toHelp": "Siku ya mwisho ya kuonyesha (saa za Kenya).",
+      "from": "Kuanzia (saa za Kenya)",
+      "to": "Hadi (saa za Kenya)",
       "clear": "Ondoa vichujio",
       "to_person": "Kwa {{name}}",
       "try": "Jaribio {{count}}",

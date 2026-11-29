@@ -1,6 +1,6 @@
 {
   "onboarding": {
-    "step": "Step {{step}} of 3",
+    "step": "Setting up: step {{step}} of {{total}}",
     "skip": "Skip for now",
     "phone": {
       "title": "Your phone number",
@@ -39,6 +39,12 @@
       "everything": "Tell me everything",
       "everythingHelp": "Every alert also comes to you by email.",
       "finish": "Finish"
+    },
+    "area": {
+      "title": "Where do you want work?",
+      "intro": "We show you jobs in this area first and send you their alerts. Your skills are optional. You can change both later in Settings.",
+      "locationHelp": "Required. Choose the area closest to you.",
+      "choose": "Choose an area"
     }
   },
   "apiErrors": {

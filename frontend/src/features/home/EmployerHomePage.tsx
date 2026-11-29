@@ -71,7 +71,7 @@ export default function EmployerHomePage() {
   );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex max-w-5xl flex-col gap-8">
       <ConfirmEmailReminder />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>

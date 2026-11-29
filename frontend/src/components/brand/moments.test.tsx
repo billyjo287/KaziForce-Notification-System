@@ -73,10 +73,25 @@ describe('moments (design refresh, Step 8)', () => {
     expect(document.querySelectorAll('.kf-shake')).toHaveLength(2);
   });
 
+  it('onboarding: a worker without an area must choose one first (no Skip)', async () => {
+    useAuth.setState({ status: 'user', user: { ...amina, location: null }, accessToken: 'token' });
+    vi.mocked(api.get).mockResolvedValue({ data: { items: [] } });
+    renderWithRouter(<OnboardingPage />, '/onboarding');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Where do you want work?' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Setting up: step 1 of 3')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Skip for now' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(await screen.findByText('Choose the area where you want work.')).toBeInTheDocument();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
   it('onboarding done: "You\'re all set", then "Show me jobs"', async () => {
-    useAuth.setState({ status: 'user', user: amina, accessToken: 'token' });
+    const withArea = { ...amina, location: { id: 'loc-1', name: 'Kibera' } };
+    useAuth.setState({ status: 'user', user: withArea, accessToken: 'token' });
     vi.mocked(api.post).mockResolvedValue({
-      data: { user: { ...amina, onboardingCompleted: true } },
+      data: { user: { ...withArea, onboardingCompleted: true } },
     });
     const { router } = renderWithRouter(<OnboardingPage />, '/onboarding');
     await userEvent.click(screen.getByRole('button', { name: 'Skip for now' }));

@@ -32,6 +32,35 @@ export function toAlert(n: ApiNotification): Alert {
 /** The server sends the newest 200; "Show older alerts" adds 200 more each time (BT-21). */
 export const ALERTS_PAGE = 200;
 
+/**
+ * "Older read alerts": the inbox keeps every unread alert and the 10 newest read ones; the
+ * older read ones move out of it and can be downloaded as a CSV file.
+ */
+export const ARCHIVE_KEY = ['notifications', 'archive'];
+export function useReadArchive() {
+  return useQuery({
+    queryKey: ARCHIVE_KEY,
+    queryFn: async () =>
+      (await api.get<{ count: number; kept: number }>('/notifications/archive')).data,
+  });
+}
+
+/** Downloads the older read alerts as a CSV file. */
+export async function downloadReadArchive() {
+  const res = await api.get<Blob>('/notifications/archive.csv', { responseType: 'blob' });
+  const name =
+    /filename="([^"]+)"/.exec(String(res.headers['content-disposition'] ?? ''))?.[1] ??
+    'kaziforce-read-alerts.csv';
+  const url = URL.createObjectURL(res.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 const fetchAlerts = async () =>
   (await api.get<{ items: ApiNotification[] }>('/notifications')).data.items.map(toAlert);
 
@@ -93,6 +122,8 @@ export function useAlerts() {
     onError: (_error, _change, context) => {
       if (context?.previous) client.setQueryData(KEY, context.previous);
     },
+    // Reading or un-reading an alert can move older read ones out of the inbox (or back).
+    onSettled: () => void client.invalidateQueries({ queryKey: ARCHIVE_KEY, exact: true }),
   });
 
   const actions: AlertActions = {

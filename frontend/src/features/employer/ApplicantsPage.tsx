@@ -30,7 +30,7 @@ export default function ApplicantsPage() {
   );
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-5xl">
       <BackLink to="/employer/jobs">{t('employer.applicants.back')}</BackLink>
       {isPending && <CardListSkeleton count={3} />}
       {isError && (
