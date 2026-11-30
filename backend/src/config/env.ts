@@ -105,6 +105,13 @@ const envSchema = z.object({
   // go straight to SMS instead of to a WhatsApp message that is only logged.
   // Presentation only: several accounts may use the same phone number (few SIM cards for the
   // demo). Log-in by phone then finds the account whose password matches. Off = one per number.
+  // Presentation only: SMS kept in mock mode (MOCK_CHANNELS=sms) are also kept for 24 hours in
+  // the admin page "Test SMS", clearly marked as not sent to a real phone. For when the network
+  // refuses the shared sender (Safaricom: UserInBlacklist) and no sender name is registered yet.
+  SMS_TEST_INBOX: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   SHARED_PHONES: z
     .enum(['true', 'false'])
     .default('false')

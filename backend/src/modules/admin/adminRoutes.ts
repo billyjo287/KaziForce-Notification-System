@@ -2,6 +2,7 @@
 // announcements and the audit log. Every change is written to AuditLog in the same transaction.
 import { Router } from 'express';
 import { z } from 'zod';
+import { clearTestSms, readTestSms, testSmsInboxOn } from '../../channels/testSmsInbox.js';
 import { recordEvent } from '../../events/domainEvents.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { badRequest, notFound } from '../../lib/httpError.js';
@@ -50,6 +51,16 @@ const userListSelect = {
 export function adminRoutes(limits: RateLimiters) {
   const router = Router();
   // Logged in and admin: checked once for every /admin address in app.ts (BT-20).
+
+  // ---------- Test SMS (presentation only, SMS_TEST_INBOX) ----------
+  router.get('/test-sms', async (_req, res) => {
+    const on = testSmsInboxOn();
+    res.json({ on, items: on ? await readTestSms() : [] });
+  });
+  router.delete('/test-sms', async (_req, res) => {
+    await clearTestSms();
+    res.status(204).end();
+  });
 
   // ---------- Users ----------
   router.get('/users', async (req, res) => {

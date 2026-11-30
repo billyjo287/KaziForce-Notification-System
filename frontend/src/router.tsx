@@ -190,6 +190,12 @@ export const router = createBrowserRouter([
             }),
           },
           {
+            path: 'test-sms',
+            lazy: async () => ({
+              Component: (await import('./features/admin/TestSmsPage')).default,
+            }),
+          },
+          {
             path: 'spam',
             lazy: async () => ({
               Component: (await import('./features/admin/SpamReviewPage')).default,

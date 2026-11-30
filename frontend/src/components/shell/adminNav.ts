@@ -9,6 +9,7 @@ import {
   Settings,
   ShieldAlert,
   SlidersHorizontal,
+  Smartphone,
   Users,
 } from 'lucide-react';
 import type { RoleNav } from './navConfig';
@@ -24,6 +25,7 @@ export const ADMIN_NAV: RoleNav = {
     { key: 'users', path: 'users', icon: Users },
     { key: 'adminJobs', path: 'jobs', icon: Briefcase },
     { key: 'deliveryLogs', path: 'delivery-logs', icon: Send },
+    { key: 'testSms', path: 'test-sms', icon: Smartphone },
     { key: 'announcements', path: 'announcements', icon: Megaphone },
     { key: 'rules', path: 'notification-rules', icon: SlidersHorizontal },
     { key: 'models', path: 'models', icon: Cpu },

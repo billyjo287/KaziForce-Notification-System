@@ -1,0 +1,11 @@
+{
+  "alerts": {
+    "archive": {
+      "title_one": "Arifa {{count}} ya zamani iliyosomwa",
+      "title_other": "Arifa {{count}} za zamani zilizosomwa",
+      "body": "Sanduku lako linaweka arifa ambazo hazijasomwa na {{kept}} mpya zaidi zilizosomwa. Pakua za zamani kama faili (CSV) unaloweza kufungua kwenye Excel au Google Sheets.",
+      "download": "Pakua (CSV)",
+      "failed": "Upakuaji haukufanya kazi. Jaribu tena."
+    }
+  }
+}

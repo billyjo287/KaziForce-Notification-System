@@ -342,6 +342,19 @@
       },
       "roundsHelp": "Short test: send round 1, then round 2 and round 3 a few hours apart. Every worker in the test gets the same six alerts (marked as test alerts); the classifier decides their priority.",
       "sendRound": "Send test round {{round}}"
+    },
+    "testSms": {
+      "title": "Test SMS",
+      "intro": "SMS that KaziForce would have sent: log-in and sign-up codes, and urgent job alerts.",
+      "notice": "Test mode: these SMS were NOT sent to a real phone. Live sending works through Africa's Talking, but Safaricom refuses messages from the shared sender until we register our own sender name, so SMS is shown here for now.",
+      "off": "Test SMS is switched off",
+      "offBody": "SMS is sent to real phones, or the test page is not switched on (SMS_TEST_INBOX).",
+      "empty": "No SMS yet",
+      "emptyBody": "Sign up with a phone number, or post an urgent job. The SMS appears here within a few seconds.",
+      "badge": "Not sent to a phone",
+      "to": "To {{to}}",
+      "clear": "Clear the list",
+      "loadError": "We could not load the test SMS."
     }
   },
   "apiErrors": {
@@ -357,6 +370,7 @@
     "announcements": "Announcements",
     "models": "Model versions",
     "auditLog": "Audit log",
-    "rules": "Notification rules"
+    "rules": "Notification rules",
+    "testSms": "Test SMS"
   }
 }

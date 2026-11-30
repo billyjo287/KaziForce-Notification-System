@@ -1,0 +1,11 @@
+{
+  "alerts": {
+    "archive": {
+      "title_one": "{{count}} older read alert",
+      "title_other": "{{count}} older read alerts",
+      "body": "Your inbox keeps unread alerts and the {{kept}} newest read ones. Download the older ones as a file (CSV) you can open in Excel or Google Sheets.",
+      "download": "Download (CSV)",
+      "failed": "The download did not work. Try again."
+    }
+  }
+}

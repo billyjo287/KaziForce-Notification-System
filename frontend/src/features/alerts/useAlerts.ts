@@ -46,21 +46,6 @@ export function useReadArchive() {
 }
 
 /** Downloads the older read alerts as a CSV file. */
-export async function downloadReadArchive() {
-  const res = await api.get<Blob>('/notifications/archive.csv', { responseType: 'blob' });
-  const name =
-    /filename="([^"]+)"/.exec(String(res.headers['content-disposition'] ?? ''))?.[1] ??
-    'kaziforce-read-alerts.csv';
-  const url = URL.createObjectURL(res.data);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
 const fetchAlerts = async () =>
   (await api.get<{ items: ApiNotification[] }>('/notifications')).data.items.map(toAlert);
 

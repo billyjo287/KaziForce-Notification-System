@@ -104,6 +104,13 @@ export abstract class ChannelAdapter {
         `[mock ${this.name}] to ${maskAddress(message.to)}`,
       );
     }
+    // Presentation "Test SMS" page (SMS_TEST_INBOX): keep a copy to show on screen.
+    if (this.name === 'sms' && env.SMS_TEST_INBOX) {
+      const { recordTestSms } = await import('./testSmsInbox.js');
+      await recordTestSms(message.to, message.text).catch((error: unknown) =>
+        this.options.logger.warn({ err: error }, 'Could not keep the test SMS'),
+      );
+    }
     return { providerMessageId: `mock-${this.name}-${randomUUID()}` };
   }
 }
