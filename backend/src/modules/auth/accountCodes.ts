@@ -102,11 +102,34 @@ export function parseIdentifier(raw: string): Identifier | null {
   return match ? { kind: 'phone', phone: `+254${match[1]}` } : null;
 }
 
-/** The account an email or a verified phone number belongs to. */
-export function findAccount(identifier: Identifier) {
-  return identifier.kind === 'email'
-    ? prisma.user.findUnique({ where: { email: identifier.email } })
-    : prisma.user.findFirst({ where: { phone: identifier.phone, phoneVerified: true } });
+/**
+ * The accounts an email or a verified phone number belongs to: at most one, except when
+ * SHARED_PHONES lets several demo accounts use the same number (newest first).
+ */
+export async function findAccounts(identifier: Identifier) {
+  if (identifier.kind === 'email') {
+    const user = await prisma.user.findUnique({ where: { email: identifier.email } });
+    return user ? [user] : [];
+  }
+  return prisma.user.findMany({
+    where: { phone: identifier.phone, phoneVerified: true },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+/** The account an email or a verified phone number belongs to (the newest if shared). */
+export async function findAccount(identifier: Identifier) {
+  return (await findAccounts(identifier))[0] ?? null;
+}
+
+/** Is this number already used by an account other than `exceptUserId`? (Never with SHARED_PHONES.) */
+export async function phoneTaken(phone: string, exceptUserId?: string) {
+  if (env.SHARED_PHONES) return false;
+  const owner = await prisma.user.findFirst({
+    where: { phone, ...(exceptUserId && { id: { not: exceptUserId } }) },
+    select: { id: true },
+  });
+  return owner !== null;
 }
 
 // ---------- Masked addresses ("w•••@gmail.com", "07•• ••• 678") ----------

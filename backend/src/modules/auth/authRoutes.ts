@@ -35,6 +35,8 @@ import {
   loginContact,
   createChallenge,
   findAccount,
+  findAccounts,
+  phoneTaken,
   forgetDevices,
   isTrustedDevice,
   parseIdentifier,
@@ -222,7 +224,7 @@ export function authRoutes(limits: RateLimiters) {
     }
     // The code came by SMS: the phone is confirmed, the email not yet (confirmed later in the app).
     const smsPhone = challenge.channel === 'sms' ? challenge.phone : undefined;
-    if (smsPhone && (await prisma.user.findUnique({ where: { phone: smsPhone } }))) {
+    if (smsPhone && (await phoneTaken(smsPhone))) {
       throw conflict('phone_taken', 'This number is already used by another account.');
     }
     await createAccount(
@@ -243,7 +245,7 @@ export function authRoutes(limits: RateLimiters) {
     if (input.consentSms !== true) {
       throw badRequest('consent_required', 'Please agree to receive messages.');
     }
-    if (await prisma.user.findUnique({ where: { phone: parsed.phone } })) {
+    if (await phoneTaken(parsed.phone)) {
       throw conflict('phone_taken', 'This number is already used by another account.');
     }
     return parsed.phone;
@@ -316,9 +318,17 @@ export function authRoutes(limits: RateLimiters) {
   router.post('/login', limits.login, limits.account, async (req, res) => {
     const input = parse(loginSchema, req.body);
     const identifier = parseIdentifier(input.identifier ?? input.email ?? '');
-    const user = identifier ? await findAccount(identifier) : null;
-    const passwordOk = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
-    if (!user || !passwordOk) {
+    // Usually one account; with SHARED_PHONES, the one on this number whose password matches.
+    const accounts = identifier ? await findAccounts(identifier) : [];
+    let user: (typeof accounts)[number] | null = null;
+    for (const account of accounts) {
+      if (await bcrypt.compare(input.password, account.passwordHash)) {
+        user = account;
+        break;
+      }
+    }
+    if (accounts.length === 0) await bcrypt.compare(input.password, DUMMY_HASH); // same timing
+    if (!user) {
       throw unauthorized('wrong_credentials', 'The email or password is not right.');
     }
     if (user.status === 'suspended') {

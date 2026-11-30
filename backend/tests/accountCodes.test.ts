@@ -410,6 +410,66 @@ describe('codes on', () => {
   });
 });
 
+describe('SHARED_PHONES (presentation: few SIM cards)', () => {
+  afterEach(() => {
+    env.SHARED_PHONES = false;
+    env.ACCOUNT_CODES = false;
+  });
+
+  it('lets a second account use a number; log-in by phone finds the one whose password matches', async () => {
+    env.SHARED_PHONES = true;
+    env.ACCOUNT_CODES = true; // sign-up by SMS code
+
+    const phone = newPhone();
+    const signUp = async (name: string, password: string) => {
+      const start = await request(app)
+        .post('/api/auth/register')
+        .send({
+          acceptTerms: true,
+          role: 'worker',
+          name,
+          password,
+          channel: 'sms',
+          phone: phone.typed,
+          consentSms: true,
+        })
+        .expect(200);
+      await request(app)
+        .post('/api/auth/register/code')
+        .send({ challengeId: start.body.challengeId, code: start.body.sent.mockCode })
+        .expect(201);
+    };
+    await signUp('Amina Wairimu', 'first-demo-pass-1');
+    await signUp('Brian Kiprop', 'second-demo-pass-2');
+    expect(await prisma.user.count({ where: { phone: phone.e164 } })).toBe(2);
+    env.ACCOUNT_CODES = false; // log-in straight after the password
+
+    const logIn = (password: string) =>
+      request(app).post('/api/auth/login').send({ identifier: phone.typed, password });
+    expect((await logIn('first-demo-pass-1').expect(200)).body.user.name).toBe('Amina Wairimu');
+    expect((await logIn('second-demo-pass-2').expect(200)).body.user.name).toBe('Brian Kiprop');
+    expect((await logIn('neither-of-them-9').expect(401)).body.error.code).toBe(
+      'wrong_credentials',
+    );
+
+    // Switched off again: the number counts as taken.
+    env.SHARED_PHONES = false;
+    const taken = await request(app)
+      .post('/api/auth/register')
+      .send({
+        acceptTerms: true,
+        role: 'worker',
+        name: 'Third Person',
+        password: PASSWORD,
+        channel: 'sms',
+        phone: phone.typed,
+        consentSms: true,
+      })
+      .expect(409);
+    expect(taken.body.error.code).toBe('phone_taken');
+  });
+});
+
 describe('production', () => {
   it('refuses to start with demo codes switched on', () => {
     const result = validateEnv({

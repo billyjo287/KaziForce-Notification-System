@@ -103,6 +103,12 @@ const envSchema = z.object({
   // Channels switched off completely: never chosen, for anyone, so alerts go to the next channel
   // in each person's order. E.g. "whatsapp" while there is no WhatsApp account, so urgent alerts
   // go straight to SMS instead of to a WhatsApp message that is only logged.
+  // Presentation only: several accounts may use the same phone number (few SIM cards for the
+  // demo). Log-in by phone then finds the account whose password matches. Off = one per number.
+  SHARED_PHONES: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   OFF_CHANNELS: z
     .string()
     .default('')

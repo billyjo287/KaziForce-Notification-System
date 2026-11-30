@@ -16,6 +16,7 @@ import { sha256, sixDigitCode } from '../../lib/tokens.js';
 import { parse } from '../../lib/validate.js';
 import { isPushServiceUrl } from '../../channels/pushServices.js';
 import { currentUser, requireAuth } from '../../middleware/auth.js';
+import { phoneTaken } from '../auth/accountCodes.js';
 import { mandatoryCategories, userPreferences } from '../../preferences/index.js';
 import {
   CATEGORIES,
@@ -247,8 +248,7 @@ export function meRoutes(limits: RateLimiters) {
       }),
       req.body,
     );
-    const owner = await prisma.user.findUnique({ where: { phone: input.phone } });
-    if (owner && owner.id !== me.id) {
+    if (await phoneTaken(input.phone, me.id)) {
       throw conflict('phone_taken', 'This number is already used by another account.');
     }
 
@@ -293,8 +293,7 @@ export function meRoutes(limits: RateLimiters) {
       });
       throw badRequest('code_wrong', 'That code is not right. Check the SMS and try again.');
     }
-    const owner = await prisma.user.findUnique({ where: { phone: pending.phone } });
-    if (owner && owner.id !== me.id) {
+    if (await phoneTaken(pending.phone, me.id)) {
       throw conflict('phone_taken', 'This number is already used by another account.');
     }
 

@@ -137,7 +137,8 @@ model User {
   status                UserStatus @default(active)
   language              Language   @default(en)
   // Phone in E.164 format, e.g. +254712345678
-  phone                 String?    @unique
+  // Not unique in the database: the app allows one account per number unless SHARED_PHONES.
+  phone                 String?
   phoneVerified         Boolean    @default(false)
   // Explicit consent to receive SMS/WhatsApp (Kenya Data Protection Act 2019)
   consentSmsWhatsapp    Boolean    @default(false)
@@ -194,6 +195,7 @@ model User {
   oauthAccounts          OAuthAccount[]
 
   @@index([role, status])
+  @@index([phone])
 }
 
 // ---------- Lookup lists (picked from, never typed freely) ----------

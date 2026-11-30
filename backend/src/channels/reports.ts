@@ -53,11 +53,21 @@ export async function setChannelOptOut(
   channel: OptChannel,
   optedOut: boolean,
 ) {
-  const user = await prisma.user.findUnique({
+  // Usually one account; with SHARED_PHONES (demo) the STOP applies to every account on it.
+  const users = await prisma.user.findMany({
     where: { phone },
     include: { preference: { select: { channelSettings: true } } },
   });
-  if (!user) return null;
+  for (const user of users) await optOutOne(prisma, user, channel, optedOut);
+  return users[0] ?? null;
+}
+
+async function optOutOne(
+  prisma: PrismaClient,
+  user: { id: string; preference: { channelSettings: unknown } | null },
+  channel: OptChannel,
+  optedOut: boolean,
+) {
   const settings = { ...((user.preference?.channelSettings as Record<string, object>) ?? {}) };
   settings[channel] = {
     ...(settings[channel] ?? { threshold: 'urgent_only' }),
@@ -73,5 +83,4 @@ export async function setChannelOptOut(
     },
   });
   await userPreferences.invalidate(user.id);
-  return user;
 }
